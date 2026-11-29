@@ -333,14 +333,14 @@ export const ProfileScreen = ({ navigation }: any) => {
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Configure Backend API</Text>
             <Text style={styles.modalSubtitle}>
-              For testing on physical phone via Expo Go, enter your PC's LAN IP (e.g. http://192.168.1.5:5088):
+              For testing on physical phone via Expo Go, enter your PC's LAN IP (e.g. http://192.168.1.8:8080):
             </Text>
 
             <TextInput
               style={styles.modalInput}
               value={customUrl}
               onChangeText={setCustomUrl}
-              placeholder="http://10.0.2.2:5088"
+              placeholder="http://10.0.2.2:8080"
               autoCapitalize="none"
               autoCorrect={false}
             />

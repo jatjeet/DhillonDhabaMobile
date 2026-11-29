@@ -12,12 +12,12 @@ const STORAGE_KEYS = {
   DEMO_MODE: '@dhillon_demo_mode',
 };
 
-// Intelligently compute default backend URL
+// Intelligently compute default backend URL (pointing to Docker published port 8080)
 export function resolveDefaultBaseUrl(): string {
-  // 1. Web browser: connect to the same host on port 5088
+  // 1. Web browser: connect to the same host on Docker port 8080
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
     const host = window.location.hostname || 'localhost';
-    return `http://${host}:5088`;
+    return `http://${host}:8080`;
   }
 
   // 2. React Native DEV on physical device / Expo Go: extract Metro host LAN IP from expo-constants
@@ -30,7 +30,7 @@ export function resolveDefaultBaseUrl(): string {
     if (hostUri) {
       const ip = hostUri.split(':')[0];
       if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
-        return `http://${ip}:5088`;
+        return `http://${ip}:8080`;
       }
     }
 
@@ -39,7 +39,7 @@ export function resolveDefaultBaseUrl(): string {
       const match = linkingUri.match(/:\/\/([^:/]+)/);
       const ip = match?.[1];
       if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
-        return `http://${ip}:5088`;
+        return `http://${ip}:8080`;
       }
     }
 
@@ -48,13 +48,13 @@ export function resolveDefaultBaseUrl(): string {
       const parts = scriptURL.split('://')[1]?.split('/')[0]?.split(':');
       const ip = parts?.[0];
       if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
-        return `http://${ip}:5088`;
+        return `http://${ip}:8080`;
       }
     }
   } catch {}
 
-  // 3. Fallback to developer PC Wi-Fi LAN IP (verified reachable on local network)
-  return 'http://192.168.1.8:5088';
+  // 3. Fallback to developer PC Wi-Fi LAN IP for Docker container API
+  return 'http://192.168.1.8:8080';
 }
 
 export const DEFAULT_BASE_URL = resolveDefaultBaseUrl();
@@ -117,6 +117,11 @@ export async function clearTokens() {
 
 export async function getBaseUrl(): Promise<string> {
   const custom = await AsyncStorage.getItem(STORAGE_KEYS.BASE_URL);
+  if (custom && custom.includes(':5088')) {
+    const migrated = custom.replace(':5088', ':8080');
+    await AsyncStorage.setItem(STORAGE_KEYS.BASE_URL, migrated);
+    return migrated;
+  }
   return custom || resolveDefaultBaseUrl();
 }
 

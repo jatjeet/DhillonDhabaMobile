@@ -78,7 +78,8 @@ This opens the Expo interactive terminal with a QR code.
 1. In the mobile app, go to **Profile ➔ Developer Tools**.
 2. Toggle off **Mock Demo Mode**.
 3. Tap **Backend API URL**:
-   - If using **Android Emulator**: `http://10.0.2.2:5088` (or port configured in backend `launchSettings.json`).
-   - If using **Physical Phone via Wi-Fi**: enter your PC's local IP, e.g. `http://192.168.1.5:5088`.
+   - If using **Docker API**: `http://localhost:8080` (Web) or `http://192.168.1.8:8080` (Phone on Wi-Fi).
+   - If using **Android Emulator**: `http://10.0.2.2:8080`.
+   - If using **Physical Phone via Wi-Fi**: enter your PC's local IP, e.g. `http://192.168.1.8:8080`.
 4. The app will communicate directly with your ASP.NET Core endpoints (`/v1/auth`, `/v1/outlets`, `/v1/cart`, `/v1/orders`, `/v1/me`).
 

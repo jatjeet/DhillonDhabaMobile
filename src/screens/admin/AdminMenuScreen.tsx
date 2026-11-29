@@ -14,6 +14,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors, Spacing, BorderRadius } from '../../theme';
@@ -30,6 +31,7 @@ import { useDhaba } from '../../context/DhabaContext';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 export const AdminMenuScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const { outlet } = useDhaba();
   const outletId = outlet?.id || 1;
 
@@ -266,7 +268,7 @@ export const AdminMenuScreen = ({ navigation }: any) => {
     <ErrorBoundary fallbackMessage="Unable to display Dhaba Menu & Rates.">
       <View style={styles.container}>
       {/* Admin Top Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color={Colors.text} />

@@ -12,25 +12,28 @@ const STORAGE_KEYS = {
   DEMO_MODE: '@dhillon_demo_mode',
 };
 
-// Intelligently compute default backend URL (pointing to Docker published port 8080)
+// Intelligently compute default backend URL (pointing to Docker API via port 8085 proxy)
 export function resolveDefaultBaseUrl(): string {
-  // 1. Web browser: connect to the same host on Docker port 8080
+  // 1. Web browser: connect to the same host on port 8085
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
     const host = window.location.hostname || 'localhost';
-    return `http://${host}:8080`;
+    return `http://${host}:8085`;
   }
 
   // 2. React Native DEV on physical device / Expo Go: extract Metro host LAN IP from expo-constants
   try {
     const hostUri =
       Constants.expoConfig?.hostUri ||
+      (Constants as any)?.expoGoConfig?.debuggerHost ||
       (Constants as any)?.manifest2?.extra?.expoClient?.hostUri ||
+      (Constants as any)?.manifest2?.extra?.expoGo?.debuggerHost ||
       (Constants as any)?.manifest?.debuggerHost;
 
     if (hostUri) {
       const ip = hostUri.split(':')[0];
-      if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
-        return `http://${ip}:8080`;
+      // Do not use WSL / Hyper-V internal virtual switch IPs (typically 172.16.x.x - 172.31.x.x)
+      if (ip && ip !== 'localhost' && ip !== '127.0.0.1' && !ip.startsWith('172.')) {
+        return `http://${ip}:8085`;
       }
     }
 
@@ -38,8 +41,8 @@ export function resolveDefaultBaseUrl(): string {
     if (linkingUri) {
       const match = linkingUri.match(/:\/\/([^:/]+)/);
       const ip = match?.[1];
-      if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
-        return `http://${ip}:8080`;
+      if (ip && ip !== 'localhost' && ip !== '127.0.0.1' && !ip.startsWith('172.')) {
+        return `http://${ip}:8085`;
       }
     }
 
@@ -47,14 +50,14 @@ export function resolveDefaultBaseUrl(): string {
     if (scriptURL) {
       const parts = scriptURL.split('://')[1]?.split('/')[0]?.split(':');
       const ip = parts?.[0];
-      if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
-        return `http://${ip}:8080`;
+      if (ip && ip !== 'localhost' && ip !== '127.0.0.1' && !ip.startsWith('172.')) {
+        return `http://${ip}:8085`;
       }
     }
   } catch {}
 
-  // 3. Fallback to developer PC Wi-Fi LAN IP for Docker container API
-  return 'http://192.168.1.8:8080';
+  // 3. Fallback to developer PC Wi-Fi LAN IP (port 8085 proxy allowed by Windows Firewall)
+  return 'http://192.168.1.11:8085';
 }
 
 export const DEFAULT_BASE_URL = resolveDefaultBaseUrl();
@@ -117,12 +120,28 @@ export async function clearTokens() {
 
 export async function getBaseUrl(): Promise<string> {
   const custom = await AsyncStorage.getItem(STORAGE_KEYS.BASE_URL);
-  if (custom && custom.includes(':5088')) {
-    const migrated = custom.replace(':5088', ':8080');
-    await AsyncStorage.setItem(STORAGE_KEYS.BASE_URL, migrated);
-    return migrated;
+  if (custom) {
+    let updated = custom;
+    if (updated.includes(':5088')) {
+      updated = updated.replace(':5088', ':8085');
+    }
+    if (updated.includes(':8080')) {
+      updated = updated.replace(':8080', ':8085');
+    }
+    if (updated.includes('192.168.1.8')) {
+      updated = updated.replace('192.168.1.8', '192.168.1.11');
+    }
+    if (updated.includes('172.')) {
+      updated = 'http://192.168.1.11:8085';
+    }
+    if (updated !== custom) {
+      await AsyncStorage.setItem(STORAGE_KEYS.BASE_URL, updated);
+      apiClient.defaults.baseURL = updated;
+      return updated;
+    }
+    return custom;
   }
-  return custom || resolveDefaultBaseUrl();
+  return resolveDefaultBaseUrl();
 }
 
 export async function setBaseUrl(url: string) {
@@ -143,14 +162,13 @@ export async function setDemoMode(enabled: boolean) {
 // Request Interceptor: Attach JWT Token & Current Base URL
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   const currentUrl = await getBaseUrl();
-  if (config.baseURL !== currentUrl) {
-    config.baseURL = currentUrl;
-  }
+  config.baseURL = currentUrl;
 
   const { accessToken } = await getStoredTokens();
   if (accessToken && config.headers) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
+  console.log(`[API Request] ${config.method?.toUpperCase() || 'GET'} ${config.baseURL}${config.url || ''}`);
   return config;
 });
 
@@ -227,6 +245,7 @@ apiClient.interceptors.response.use(
       }
     }
 
+    console.warn(`[API Network Failure] ${error.message} - Target: ${originalRequest?.baseURL || ''}${originalRequest?.url || ''}`);
     return Promise.reject(error);
   }
 );

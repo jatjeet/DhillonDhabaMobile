@@ -11,6 +11,7 @@ import {
   RefreshControl,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { StepTracker } from '../../components/StepTracker';
@@ -20,6 +21,7 @@ import { useDhaba } from '../../context/DhabaContext';
 import { showConfirm, showAlert } from '../../utils/alert';
 
 export const OrderTrackingScreen = ({ route, navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const { orderId } = route.params;
   const [order, setOrder] = useState<OrderDetailDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -202,7 +204,7 @@ export const OrderTrackingScreen = ({ route, navigation }: any) => {
   return (
     <View style={styles.container}>
       {/* Header with live sync */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
@@ -417,7 +419,7 @@ export const OrderTrackingScreen = ({ route, navigation }: any) => {
           </TouchableOpacity>
         )}
 
-        <View style={{ height: 40 }} />
+        <View style={{ height: 40 + Math.max(insets.bottom, 20) }} />
       </ScrollView>
     </View>
   );

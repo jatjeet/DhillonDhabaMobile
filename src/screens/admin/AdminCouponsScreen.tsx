@@ -11,6 +11,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { adminApi } from '../../api/adminApi';
@@ -19,6 +20,7 @@ import { CouponResponseDto } from '../../types';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 export const AdminCouponsScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const [coupons, setCoupons] = useState<CouponResponseDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -139,7 +141,7 @@ export const AdminCouponsScreen = ({ navigation }: any) => {
     <ErrorBoundary fallbackMessage="Unable to display Coupons & Promo Codes.">
       <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color={Colors.text} />

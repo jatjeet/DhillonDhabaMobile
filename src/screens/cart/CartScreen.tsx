@@ -8,6 +8,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { BillBreakdown } from '../../components/BillBreakdown';
@@ -22,6 +23,7 @@ const quickCoupons = [
 ];
 
 export const CartScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const {
     items,
     itemCount,
@@ -68,7 +70,7 @@ export const CartScreen = ({ navigation }: any) => {
 
   if (items.length === 0) {
     return (
-      <View style={styles.emptyContainer}>
+      <View style={[styles.emptyContainer, { paddingTop: Math.max(insets.top, 14) }]}>
         <View style={styles.emptyCircle}>
           <Ionicons name="cart-outline" size={54} color={Colors.primary} />
         </View>
@@ -90,7 +92,7 @@ export const CartScreen = ({ navigation }: any) => {
   return (
     <View style={styles.container}>
       {/* Top Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <Text style={styles.headerTitle}>Dhaba Cart ({itemCount})</Text>
       </View>
 
@@ -268,11 +270,11 @@ export const CartScreen = ({ navigation }: any) => {
           appliedCoupon={appliedCoupon}
         />
 
-        <View style={{ height: 110 }} />
+        <View style={{ height: 110 + Math.max(insets.bottom, 12) }} />
       </ScrollView>
 
       {/* Sticky Bottom Checkout Bar */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 8) + 8 }]}>
         <View>
           <Text style={styles.bottomTotalLabel}>Total to Pay</Text>
           <Text style={styles.bottomTotalAmount}>₹{totalAmount.toFixed(2)}</Text>

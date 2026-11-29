@@ -28,6 +28,7 @@
   },
   "scripts": {
     "start": "expo start",
+    "proxy": "node proxy.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web"

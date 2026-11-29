@@ -10,6 +10,7 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +18,7 @@ import { useDhaba } from '../../context/DhabaContext';
 import { showAlert } from '../../utils/alert';
 
 export const ProfileScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const {
     user,
     isAuthenticated,
@@ -79,7 +81,7 @@ export const ProfileScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <Text style={styles.headerTitle}>My Dhaba Account</Text>
       </View>
 
@@ -333,17 +335,44 @@ export const ProfileScreen = ({ navigation }: any) => {
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Configure Backend API</Text>
             <Text style={styles.modalSubtitle}>
-              For testing on physical phone via Expo Go, enter your PC's LAN IP (e.g. http://192.168.1.8:8080):
+              For testing on physical phone via Expo Go, enter your PC's LAN IP (e.g. http://192.168.1.11:8085):
             </Text>
 
             <TextInput
               style={styles.modalInput}
               value={customUrl}
               onChangeText={setCustomUrl}
-              placeholder="http://10.0.2.2:8080"
+              placeholder="http://192.168.1.11:8085"
               autoCapitalize="none"
               autoCorrect={false}
             />
+
+            <View style={{ flexDirection: 'row', gap: 8, marginVertical: 8 }}>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  padding: 8,
+                  backgroundColor: '#F3F4F6',
+                  borderRadius: 6,
+                  alignItems: 'center',
+                }}
+                onPress={() => setCustomUrl('http://192.168.1.11:8080')}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.primary }}>Docker :8080</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  padding: 8,
+                  backgroundColor: '#F3F4F6',
+                  borderRadius: 6,
+                  alignItems: 'center',
+                }}
+                onPress={() => setCustomUrl('http://192.168.1.11:8085')}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.primary }}>Proxy :8085</Text>
+              </TouchableOpacity>
+            </View>
 
             <View style={styles.modalActions}>
               <TouchableOpacity

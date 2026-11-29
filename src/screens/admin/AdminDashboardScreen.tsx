@@ -11,6 +11,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { useDhaba } from '../../context/DhabaContext';
@@ -22,6 +23,7 @@ import { SalesAnalyticsDto } from '../../types';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 export const AdminDashboardScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const { outlet, outletStatus, refreshDhabaData } = useDhaba();
   const { user, logout } = useAuth();
   const outletId = outlet?.id || 1;
@@ -98,7 +100,7 @@ export const AdminDashboardScreen = ({ navigation }: any) => {
     <ErrorBoundary fallbackMessage="Unable to display Dhaba Admin Dashboard. Please try again.">
       <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <View style={styles.headerTitleRow}>
           <View>
             <Text style={styles.badgeText}>DHABA MANAGER PORTAL</Text>

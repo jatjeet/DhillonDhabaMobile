@@ -13,6 +13,7 @@ import {
   Linking,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { BillBreakdown } from '../../components/BillBreakdown';
@@ -22,6 +23,7 @@ import { orderApi } from '../../api/orderApi';
 import { CreateOrderDto } from '../../types';
 
 export const CheckoutScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const {
     items,
     itemTotal,
@@ -191,7 +193,7 @@ export const CheckoutScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
@@ -320,11 +322,19 @@ export const CheckoutScreen = ({ navigation }: any) => {
           appliedCoupon={appliedCoupon}
         />
 
-        <View style={{ height: 110 }} />
+        <View style={{ height: 110 + Math.max(insets.bottom, 20) }} />
       </ScrollView>
 
       {/* Place Order CTA Bottom Bar */}
-      <View style={styles.bottomBar}>
+      <View
+        style={[
+          styles.bottomBar,
+          {
+            paddingBottom: Math.max(insets.bottom, 16) + 10,
+            paddingTop: 12,
+          },
+        ]}
+      >
         <View>
           <Text style={styles.bottomLabel}>Payable Total</Text>
           <Text style={styles.bottomAmount}>₹{totalAmount.toFixed(2)}</Text>
@@ -358,7 +368,7 @@ export const CheckoutScreen = ({ navigation }: any) => {
       {/* Dynamic Dhaba UPI QR Payment Modal */}
       <Modal visible={isQrModalOpen} animationType="slide" transparent onRequestClose={() => setIsQrModalOpen(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.qrSheet}>
+          <View style={[styles.qrSheet, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
             {/* Modal Header */}
             <View style={styles.qrHeader}>
               <View>
@@ -460,7 +470,7 @@ export const CheckoutScreen = ({ navigation }: any) => {
                 🔒 Order is confirmed immediately upon clicking after payment.
               </Text>
 
-              <View style={{ height: 30 }} />
+              <View style={{ height: 40 + Math.max(insets.bottom, 20) }} />
             </ScrollView>
           </View>
         </View>

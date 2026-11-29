@@ -8,6 +8,7 @@ import {
   ScrollView,
   TextInput,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { MenuItemSummaryDto, VariantDto, AddonOptionDto } from '../types';
 import { Colors, Spacing, BorderRadius } from '../theme';
@@ -25,6 +26,7 @@ export const CustomizerModal: React.FC<CustomizerModalProps> = ({
   item,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
   const { addItem } = useCart();
   const [selectedVariant, setSelectedVariant] = useState<VariantDto | null>(null);
   const [selectedAddons, setSelectedAddons] = useState<AddonOptionDto[]>([]);
@@ -69,7 +71,7 @@ export const CustomizerModal: React.FC<CustomizerModalProps> = ({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 6 }]}>
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
               <VegBadge isVeg={item.isVeg} size={16} />

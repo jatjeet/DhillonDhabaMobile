@@ -1,5 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { MenuScreen } from '../screens/menu/MenuScreen';
@@ -13,6 +14,7 @@ import { useCart } from '../context/CartContext';
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const TabNavigator = () => {
+  const insets = useSafeAreaInsets();
   const { itemCount } = useCart();
 
   return (
@@ -24,8 +26,8 @@ export const TabNavigator = () => {
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#EEEEEE',
-          height: 60,
-          paddingBottom: 8,
+          height: 58 + Math.max(insets.bottom, 6),
+          paddingBottom: Math.max(insets.bottom, 8),
           paddingTop: 6,
         },
         tabBarLabelStyle: {

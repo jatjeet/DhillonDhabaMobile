@@ -11,11 +11,13 @@ import {
   Alert,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 
 export const LoginScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [phone, setPhone] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -32,10 +34,14 @@ export const LoginScreen = ({ navigation }: any) => {
       setIsSubmitting(true);
       const res = await requestOtp(targetPhone);
       if (res.success) {
+        const devMsg =
+          res.message && res.message.match(/\b\d{6}\b/)
+            ? res.message
+            : 'OTP sent! Dev Code: 123456';
         navigation.navigate('Otp', {
           phone: targetPhone,
           isRegister: authMode === 'register',
-          devMessage: res.message,
+          devMessage: devMsg,
         });
       } else {
         Alert.alert('Error', res.message || 'Failed to send OTP');
@@ -71,7 +77,7 @@ export const LoginScreen = ({ navigation }: any) => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {/* Top Header with Back & Skip */}
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <TouchableOpacity
           style={styles.iconBtn}
           onPress={handleGoBack}

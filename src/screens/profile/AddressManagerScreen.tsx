@@ -9,6 +9,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { useDhaba } from '../../context/DhabaContext';
@@ -17,6 +18,7 @@ import { CreateAddressDto, AddressResponseDto } from '../../types';
 import { showConfirm, showAlert } from '../../utils/alert';
 
 export const AddressManagerScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const { outlet, addresses, selectedAddress, setSelectedAddress, reloadAddresses } = useDhaba();
 
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
@@ -90,7 +92,7 @@ export const AddressManagerScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>

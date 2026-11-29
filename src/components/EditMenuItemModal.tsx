@@ -13,6 +13,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../theme';
 import { MenuItemSummaryDto, AdminMenuItemResponseDto, UpdateMenuItemDto } from '../types';
@@ -65,6 +66,7 @@ export const EditMenuItemModal: React.FC<EditMenuItemModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState<string>('');
   const [basePrice, setBasePrice] = useState<string>('');
   const [description, setDescription] = useState<string>('');
@@ -162,7 +164,7 @@ export const EditMenuItemModal: React.FC<EditMenuItemModalProps> = ({
         style={styles.modalOverlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.modalContainer}>
+        <View style={[styles.modalContainer, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
           {/* Header */}
           <View style={styles.header}>
             <View>

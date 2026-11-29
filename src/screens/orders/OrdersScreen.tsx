@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { orderApi } from '../../api/orderApi';
@@ -17,6 +18,7 @@ import { ReviewModal } from '../../components/ReviewModal';
 import { OrderSummaryDto } from '../../types';
 
 export const OrdersScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const { isAuthenticated } = useAuth();
   const [orders, setOrders] = useState<OrderSummaryDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -162,7 +164,7 @@ export const OrdersScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <Text style={styles.headerTitle}>Your Orders</Text>
       </View>
 

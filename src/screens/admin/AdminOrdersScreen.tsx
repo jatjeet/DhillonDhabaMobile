@@ -11,6 +11,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { adminApi } from '../../api/adminApi';
@@ -18,6 +19,7 @@ import { OrderDetailDto } from '../../types';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 export const AdminOrdersScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState<OrderDetailDto[]>([]);
   const [allOrdersForCounters, setAllOrdersForCounters] = useState<OrderDetailDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -278,33 +280,56 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
 
         {/* Footer with total & kitchen transition actions */}
         <View style={styles.cardFooter}>
-          <View>
-            <Text style={styles.totalLabel}>Total Payable</Text>
-            <Text style={styles.totalAmount}>₹{item.totalAmount.toFixed(2)}</Text>
+          <View style={styles.footerSummaryRow}>
+            <View>
+              <Text style={styles.totalLabel}>Total Payable</Text>
+              <Text style={styles.totalAmount}>₹{item.totalAmount.toFixed(2)}</Text>
+            </View>
+            <View style={styles.footerMetaGroup}>
+              <View style={styles.itemCountBadge}>
+                <Text style={styles.itemCountText}>
+                  {(item.items || []).reduce((acc, it) => acc + (it.quantity || 1), 0)} items
+                </Text>
+              </View>
+              {isPaidOnline ? (
+                <View style={[styles.footerPaymentBadge, { backgroundColor: '#E8F5E9' }]}>
+                  <Ionicons name="checkmark-circle" size={12} color="#2E7D32" />
+                  <Text style={[styles.footerPaymentText, { color: '#2E7D32' }]}>Paid Online</Text>
+                </View>
+              ) : (
+                <View style={[styles.footerPaymentBadge, { backgroundColor: '#FFF8E1' }]}>
+                  <Ionicons name="cash-outline" size={12} color="#B26A00" />
+                  <Text style={[styles.footerPaymentText, { color: '#B26A00' }]}>Cash on Delivery</Text>
+                </View>
+              )}
+            </View>
           </View>
 
           <View style={styles.actionBtns}>
             {isUpdating ? (
-              <ActivityIndicator color={Colors.primary} />
+              <View style={styles.updatingBox}>
+                <ActivityIndicator color={Colors.primary} size="small" />
+                <Text style={styles.updatingText}>Updating order...</Text>
+              </View>
             ) : (
               <>
                 {/* 1. Placed -> Accept Order (or Reject) */}
                 {isPlaced && (
-                  <View style={styles.placedActionGroup}>
+                  <View style={styles.actionRowTwoBtns}>
                     <TouchableOpacity
-                      style={[styles.statusBtn, styles.btnReject]}
+                      style={[styles.statusBtn, styles.btnReject, styles.flexBtn]}
                       onPress={() => handleRejectOrder(item.id)}
                     >
-                      <Ionicons name="close" size={14} color="#D32F2F" />
+                      <Ionicons name="close" size={15} color="#D32F2F" />
                       <Text style={[styles.statusBtnText, { color: '#D32F2F' }]}>Reject</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[styles.statusBtn, styles.btnAccept]}
+                      style={[styles.statusBtn, styles.btnAccept, styles.flexBtn]}
                       onPress={() => handleUpdateStatus(item.id, 'accepted', 'Accepted by Kitchen')}
                     >
                       <Ionicons name="checkmark-circle" size={16} color="#FFF" />
-                      <Text style={styles.statusBtnText}>Accept Order</Text>
+                      <Text style={styles.statusBtnText} numberOfLines={1}>Accept Order</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -312,7 +337,7 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
                 {/* 2. Accepted -> Start Cooking */}
                 {isAccepted && (
                   <TouchableOpacity
-                    style={[styles.statusBtn, styles.btnPrepare]}
+                    style={[styles.statusBtn, styles.btnPrepare, styles.fullWidthBtn]}
                     onPress={() => handleUpdateStatus(item.id, 'preparing', 'In Tandoor Prep')}
                   >
                     <Ionicons name="flame" size={16} color="#FFF" />
@@ -322,21 +347,21 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
 
                 {/* 3. Preparing -> Mark Ready or Dispatch */}
                 {isPreparing && (
-                  <View style={styles.placedActionGroup}>
+                  <View style={styles.actionRowTwoBtns}>
                     <TouchableOpacity
-                      style={[styles.statusBtn, styles.btnReady]}
+                      style={[styles.statusBtn, styles.btnReady, styles.flexBtn]}
                       onPress={() => handleUpdateStatus(item.id, 'ready', 'Order Ready & Packed')}
                     >
                       <Ionicons name="cube-outline" size={15} color="#FFF" />
-                      <Text style={styles.statusBtnText}>Packed Ready</Text>
+                      <Text style={styles.statusBtnText} numberOfLines={1}>Packed Ready</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[styles.statusBtn, styles.btnDispatch]}
+                      style={[styles.statusBtn, styles.btnDispatch, styles.flexBtn]}
                       onPress={() => handleUpdateStatus(item.id, 'out_for_delivery', 'Out for Delivery')}
                     >
                       <Ionicons name="bicycle" size={16} color="#FFF" />
-                      <Text style={styles.statusBtnText}>Send with Rider</Text>
+                      <Text style={styles.statusBtnText} numberOfLines={1}>Send with Rider</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -344,7 +369,7 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
                 {/* 4. Ready -> Send with Rider (Delivery) or Deliver (Pickup) */}
                 {isReady && (
                   <TouchableOpacity
-                    style={[styles.statusBtn, styles.btnDispatch]}
+                    style={[styles.statusBtn, styles.btnDispatch, styles.fullWidthBtn]}
                     onPress={() =>
                       handleUpdateStatus(
                         item.id,
@@ -367,7 +392,7 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
                 {/* 5. Out For Delivery -> Mark Delivered */}
                 {isOutForDelivery && (
                   <TouchableOpacity
-                    style={[styles.statusBtn, styles.btnDeliver]}
+                    style={[styles.statusBtn, styles.btnDeliver, styles.fullWidthBtn]}
                     onPress={() => handleUpdateStatus(item.id, 'delivered', 'Order Delivered')}
                   >
                     <Ionicons name="checkmark-done" size={16} color="#FFF" />
@@ -402,7 +427,7 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
     <ErrorBoundary fallbackMessage="Unable to display Kitchen Orders screen.">
       <View style={styles.container}>
         {/* Header with live sync */}
-        <View style={styles.header}>
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color={Colors.text} />
           </TouchableOpacity>
@@ -486,7 +511,7 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
             data={orders}
             keyExtractor={item => item.id.toString()}
             renderItem={renderOrder}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
@@ -753,6 +778,7 @@ const styles = StyleSheet.create({
   addressText: {
     fontSize: 11,
     color: Colors.textMuted,
+    flex: 1,
   },
   noteRow: {
     flexDirection: 'row',
@@ -767,6 +793,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: '#D84315',
     fontWeight: '600',
+    flex: 1,
   },
   itemsBox: {
     backgroundColor: '#FAFAFA',
@@ -809,12 +836,44 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   cardFooter: {
+    paddingTop: 10,
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+    gap: 10,
+  },
+  footerSummaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#F5F5F5',
+  },
+  footerMetaGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  itemCountBadge: {
+    backgroundColor: '#F5F5F5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  itemCountText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.textMuted,
+  },
+  footerPaymentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  footerPaymentText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   totalLabel: {
     fontSize: 10,
@@ -826,19 +885,30 @@ const styles = StyleSheet.create({
     color: Colors.primaryDark,
   },
   actionBtns: {
-    flexDirection: 'row',
+    width: '100%',
   },
-  placedActionGroup: {
+  actionRowTwoBtns: {
     flexDirection: 'row',
     gap: 8,
+    width: '100%',
+  },
+  flexBtn: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  fullWidthBtn: {
+    width: '100%',
+    justifyContent: 'center',
   },
   statusBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     borderRadius: BorderRadius.sm,
-    gap: 5,
+    gap: 6,
+    minHeight: 40,
   },
   btnAccept: {
     backgroundColor: '#2E7D32',
@@ -863,14 +933,30 @@ const styles = StyleSheet.create({
   statusBtnText: {
     color: '#FFFFFF',
     fontWeight: '800',
+    fontSize: 12.5,
+    textAlign: 'center',
+  },
+  updatingBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  updatingText: {
     fontSize: 12,
+    color: Colors.textMuted,
+    fontWeight: '600',
   },
   deliveredPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#E8F5E9',
+    paddingVertical: 8,
+    borderRadius: BorderRadius.sm,
+    width: '100%',
   },
   deliveredPillText: {
     fontSize: 12,
@@ -880,9 +966,12 @@ const styles = StyleSheet.create({
   cancelledPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#FFEBEE',
+    paddingVertical: 8,
+    borderRadius: BorderRadius.sm,
+    width: '100%',
   },
   cancelledPillText: {
     fontSize: 12,

@@ -10,20 +10,26 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 import { showAlert } from '../../utils/alert';
 
 export const OtpScreen = ({ route, navigation }: any) => {
-  const { phone, isRegister, devMessage } = route.params || {
+  const insets = useSafeAreaInsets();
+  const { phone, isRegister, devMessage: initialDevMessage } = route.params || {
     phone: '9876543210',
     isRegister: false,
     devMessage: undefined,
   };
 
   const [step, setStep] = useState<'otp' | 'register'>('otp');
-  const [otp, setOtp] = useState<string>('');
+  const [devMessage, setDevMessage] = useState<string>(
+    initialDevMessage || 'OTP sent! Dev Code: 123456'
+  );
+  const matchedDevOtp = devMessage?.match(/\b\d{6}\b/)?.[0] || '123456';
+  const [otp, setOtp] = useState<string>(matchedDevOtp);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [timer, setTimer] = useState<number>(30);
 
@@ -135,13 +141,15 @@ export const OtpScreen = ({ route, navigation }: any) => {
     try {
       const res = await requestOtp(phone);
       setTimer(30);
-      showAlert('OTP Resent', res.message || 'A new verification code has been dispatched.');
+      const msg = res.message || 'OTP sent! Dev Code: 123456';
+      setDevMessage(msg);
+      const newOtp = msg.match(/\b\d{6}\b/)?.[0] || '123456';
+      setOtp(newOtp);
+      showAlert('OTP Resent', `Your verification code is: ${newOtp}`);
     } catch (err: any) {
       showAlert('Error', 'Failed to resend OTP');
     }
   };
-
-  const matchedDevOtp = devMessage?.match(/\b\d{6}\b/)?.[0] || '123456';
 
   const handleQuickFill = () => {
     setOtp(matchedDevOtp);
@@ -152,7 +160,7 @@ export const OtpScreen = ({ route, navigation }: any) => {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => {
@@ -221,11 +229,15 @@ export const OtpScreen = ({ route, navigation }: any) => {
               </View>
             </View>
 
-            {/* Hint / Dev Banner */}
-            <View style={styles.hintBanner}>
-              <Ionicons name="information-circle" size={18} color={Colors.primary} />
-              <Text style={styles.hintText}>
-                {devMessage || 'Enter the 6-digit OTP sent to your phone (or 123456 in dev/demo mode).'}
+            {/* Prominent Verification OTP Card */}
+            <View style={styles.otpHighlightBox}>
+              <View style={styles.otpHighlightHeader}>
+                <Ionicons name="key" size={16} color={Colors.primary} />
+                <Text style={styles.otpHighlightTitle}>YOUR VERIFICATION CODE</Text>
+              </View>
+              <Text style={styles.otpHighlightCode}>{matchedDevOtp}</Text>
+              <Text style={styles.otpHighlightSub}>
+                Pre-filled below • Tap &quot;Verify &amp; Proceed&quot; to continue
               </Text>
             </View>
 
@@ -247,7 +259,7 @@ export const OtpScreen = ({ route, navigation }: any) => {
               activeOpacity={0.7}
             >
               <Ionicons name="flash" size={15} color={Colors.primary} />
-              <Text style={styles.quickFillText}>Quick Fill Code ({matchedDevOtp})</Text>
+              <Text style={styles.quickFillText}>Re-Fill Dev Code ({matchedDevOtp})</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -443,6 +455,40 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     marginTop: 1,
+  },
+  otpHighlightBox: {
+    backgroundColor: '#FFF8E1',
+    borderRadius: BorderRadius.md,
+    borderWidth: 1.5,
+    borderColor: '#FFD54F',
+    padding: 12,
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+  },
+  otpHighlightHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
+  otpHighlightTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#E65100',
+    letterSpacing: 0.5,
+  },
+  otpHighlightCode: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: '#D84315',
+    letterSpacing: 8,
+    marginVertical: 4,
+  },
+  otpHighlightSub: {
+    fontSize: 11,
+    color: '#BF360C',
+    textAlign: 'center',
+    fontWeight: '600',
   },
   hintBanner: {
     flexDirection: 'row',

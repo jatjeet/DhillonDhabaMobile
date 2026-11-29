@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, Spacing, Typography } from '../theme';
@@ -12,6 +13,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onAddressPress, showAddress = true }) => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { outlet, outletStatus, selectedAddress } = useDhaba();
   const { user, isDemoMode } = useAuth();
@@ -20,7 +22,7 @@ export const Header: React.FC<HeaderProps> = ({ onAddressPress, showAddress = tr
   const isAdmin = user?.role?.toLowerCase() === 'admin';
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
       <View style={styles.topRow}>
         <View style={styles.branding}>
           <Text style={styles.brandTitle} numberOfLines={1}>

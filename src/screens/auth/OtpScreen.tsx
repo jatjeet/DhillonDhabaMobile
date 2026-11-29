@@ -141,8 +141,10 @@ export const OtpScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const matchedDevOtp = devMessage?.match(/\b\d{6}\b/)?.[0] || '123456';
+
   const handleQuickFill = () => {
-    setOtp('123456');
+    setOtp(matchedDevOtp);
   };
 
   return (
@@ -245,7 +247,7 @@ export const OtpScreen = ({ route, navigation }: any) => {
               activeOpacity={0.7}
             >
               <Ionicons name="flash" size={15} color={Colors.primary} />
-              <Text style={styles.quickFillText}>Quick Fill Dev Code (123456)</Text>
+              <Text style={styles.quickFillText}>Quick Fill Code ({matchedDevOtp})</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

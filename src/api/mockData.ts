@@ -339,14 +339,35 @@ export const mockMenuCategories: CategoryWithItemsDto[] = [
   },
 ];
 
-export const mockUser: UserDto = {
-  id: 101,
+export const mockAdminUser: UserDto = {
+  id: 1,
   phone: '9876543210',
   name: 'Kamal Dhillon',
   email: 'kamal@dhillondhaba.com',
+  role: 'admin',
+  profileComplete: true,
+};
+
+export const mockCustomerUser: UserDto = {
+  id: 102,
+  phone: '9834567890',
+  name: 'Simran Kaur',
+  email: 'simran@example.com',
   role: 'customer',
   profileComplete: true,
 };
+
+export let activeMockUser: UserDto = { ...mockCustomerUser };
+
+export function setActiveMockUser(user: UserDto) {
+  activeMockUser = { ...user };
+}
+
+export function getActiveMockUser(): UserDto {
+  return activeMockUser;
+}
+
+export const mockUser: UserDto = activeMockUser;
 
 export const mockAddresses: AddressResponseDto[] = [
   {

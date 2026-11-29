@@ -4,15 +4,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../theme';
 
 interface StepTrackerProps {
-  currentStatus: 'placed' | 'confirmed' | 'preparing' | 'out_for_delivery' | 'delivered' | 'cancelled' | string;
+  currentStatus: 'placed' | 'accepted' | 'confirmed' | 'preparing' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled' | string;
 }
 
 const STEPS = [
-  { key: 'placed', label: 'Placed', icon: 'receipt-outline' },
-  { key: 'confirmed', label: 'Confirmed', icon: 'checkmark-circle-outline' },
-  { key: 'preparing', label: 'In Tandoor', icon: 'flame-outline' },
-  { key: 'out_for_delivery', label: 'On The Way', icon: 'bicycle-outline' },
-  { key: 'delivered', label: 'Delivered', icon: 'home-outline' },
+  { key: 'placed', aliases: [], label: 'Placed', icon: 'receipt-outline' },
+  { key: 'accepted', aliases: ['confirmed'], label: 'Accepted', icon: 'checkmark-circle-outline' },
+  { key: 'preparing', aliases: [], label: 'In Tandoor', icon: 'flame-outline' },
+  { key: 'out_for_delivery', aliases: ['ready'], label: 'On The Way', icon: 'bicycle-outline' },
+  { key: 'delivered', aliases: [], label: 'Delivered', icon: 'home-outline' },
 ];
 
 export const StepTracker: React.FC<StepTrackerProps> = ({ currentStatus }) => {
@@ -28,8 +28,13 @@ export const StepTracker: React.FC<StepTrackerProps> = ({ currentStatus }) => {
     );
   }
 
-  const currentIndex = STEPS.findIndex(s => s.key === currentStatus);
-  const activeIndex = currentIndex === -1 ? 0 : currentIndex;
+  const cleanStatus = (currentStatus || '').toLowerCase();
+  let activeIndex = STEPS.findIndex(
+    s => s.key === cleanStatus || s.aliases.includes(cleanStatus)
+  );
+  if (activeIndex === -1) {
+    activeIndex = 0;
+  }
 
   return (
     <View style={styles.container}>
@@ -99,7 +104,7 @@ const styles = StyleSheet.create({
   },
   stepItem: {
     alignItems: 'center',
-    width: 54,
+    width: 58,
   },
   iconCircle: {
     width: 32,
@@ -107,24 +112,40 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   circleDone: {
     backgroundColor: Colors.badgeOpen,
   },
   circleCurrent: {
     backgroundColor: Colors.primary,
-    borderWidth: 2,
-    borderColor: Colors.accent,
+    elevation: 3,
+    shadowColor: Colors.primary,
+    shadowOpacity: 0.3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
   },
   circlePending: {
     backgroundColor: '#F0F0F0',
   },
+  stepLabel: {
+    fontSize: 10,
+    color: Colors.textMuted,
+    textAlign: 'center',
+  },
+  stepLabelCurrent: {
+    color: Colors.primaryDark,
+    fontWeight: '800',
+  },
+  stepLabelDone: {
+    color: Colors.badgeOpen,
+    fontWeight: '700',
+  },
   stepLine: {
     flex: 1,
-    height: 3,
-    marginBottom: 16,
-    marginHorizontal: -4,
+    height: 2,
+    marginBottom: 20,
+    marginHorizontal: 2,
   },
   lineDone: {
     backgroundColor: Colors.badgeOpen,
@@ -132,38 +153,27 @@ const styles = StyleSheet.create({
   linePending: {
     backgroundColor: '#EEEEEE',
   },
-  stepLabel: {
-    fontSize: 9.5,
-    color: Colors.textLight,
-    textAlign: 'center',
-  },
-  stepLabelCurrent: {
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  stepLabelDone: {
-    fontWeight: '600',
-    color: Colors.text,
-  },
   cancelledBanner: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     backgroundColor: '#FFEBEE',
     padding: Spacing.md,
     borderRadius: BorderRadius.md,
-    gap: 12,
+    borderWidth: 1,
+    borderColor: '#FFCDD2',
   },
   cancelledTextWrap: {
     flex: 1,
   },
   cancelledTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
     color: Colors.badgeClosed,
   },
   cancelledSubtitle: {
     fontSize: 12,
     color: Colors.badgeClosed,
+    marginTop: 2,
   },
 });
-

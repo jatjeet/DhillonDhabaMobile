@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,11 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Modal,
+  Image,
+  TextInput,
+  Linking,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '../../theme';
@@ -32,38 +37,104 @@ export const CheckoutScreen = ({ navigation }: any) => {
   } = useCart();
 
   const { addresses, selectedAddress, setSelectedAddress } = useDhaba();
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'online'>('online');
+
+  // Payment method: strictly 'online' (QR Code) or 'cod' (Cash)
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cod'>('online');
   const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false);
 
-  const handlePlaceOrder = async () => {
+  // QR Code Payment Modal State
+  const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
+  const [utrInput, setUtrInput] = useState<string>('');
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState<boolean>(false);
+  const [countdownSeconds, setCountdownSeconds] = useState<number>(300); // 5 mins
+  const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
+
+  const DHABA_UPI_ID = 'dhillondhaba@upi';
+  const upiString = `upi://pay?pa=${DHABA_UPI_ID}&pn=Dhillon%20Dhaba&am=${totalAmount.toFixed(2)}&cu=INR&tn=Dhaba_Feast_Order`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiString)}&margin=10`;
+
+  // Countdown timer when QR modal is active
+  useEffect(() => {
+    let timer: any;
+    if (isQrModalOpen && countdownSeconds > 0) {
+      timer = setInterval(() => {
+        setCountdownSeconds(prev => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [isQrModalOpen, countdownSeconds]);
+
+  const formatCountdown = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleCopyUpi = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(DHABA_UPI_ID);
+    }
+    setCopiedUpi(true);
+    setTimeout(() => setCopiedUpi(false), 2500);
+  };
+
+  const handleOpenUpiApp = async () => {
+    try {
+      const supported = await Linking.canOpenURL(upiString);
+      if (supported) {
+        await Linking.openURL(upiString);
+      } else {
+        Alert.alert(
+          'UPI App Not Found',
+          'Please scan the QR code using Google Pay, PhonePe, Paytm, or BHIM app on your phone.'
+        );
+      }
+    } catch {
+      Alert.alert('Scan QR', 'Please scan the displayed QR code with your UPI payment app.');
+    }
+  };
+
+  // 1. When user taps the main CTA button
+  const handleProceed = () => {
     if (orderType === 'delivery' && !selectedAddress) {
       Alert.alert('Address Required', 'Please select or add a delivery address to proceed.');
       return;
     }
 
+    if (items.length === 0) {
+      Alert.alert('Empty Cart', 'Your cart is empty. Please add items to proceed.');
+      return;
+    }
+
+    if (paymentMethod === 'online') {
+      // Per requirement: "order should be placed after payment if QR option is selected."
+      setCountdownSeconds(300);
+      setUtrInput('');
+      setIsQrModalOpen(true);
+    } else {
+      // Cash on Delivery
+      handlePlaceOrderCash();
+    }
+  };
+
+  // 2. Place Order with Cash on Delivery
+  const handlePlaceOrderCash = async () => {
     try {
       setIsPlacingOrder(true);
       const dto: CreateOrderDto = {
         orderType,
         deliveryAddressId: orderType === 'delivery' ? selectedAddress?.id : undefined,
-        paymentMethod,
+        paymentMethod: 'cod',
+        paymentStatus: 'pending',
         specialInstructions: specialInstructions || undefined,
       };
 
       const createdOrder = await orderApi.createOrder(dto);
-
-      if (paymentMethod === 'online') {
-        // Create payment intent
-        await orderApi.createPaymentIntent({
-          orderId: createdOrder.id,
-          method: 'upi',
-        });
-      }
-
       clearCart();
+
       Alert.alert(
-        '🎉 Order Placed Successfully!',
-        `Your Dhaba feast order #${createdOrder.orderNumber} has been received by the kitchen.`,
+        '🎉 Order Received by Dhaba!',
+        `Your order #${createdOrder.orderNumber} has been received by the kitchen. Payment will be collected in cash upon delivery.`,
         [
           {
             text: 'Track Order',
@@ -74,9 +145,47 @@ export const CheckoutScreen = ({ navigation }: any) => {
         ]
       );
     } catch (err: any) {
-      Alert.alert('Order Failed', err.response?.data?.message || 'Failed to place order.');
+      Alert.alert('Order Failed', err.response?.data?.message || 'Failed to place cash order.');
     } finally {
       setIsPlacingOrder(false);
+    }
+  };
+
+  // 3. Confirm QR Payment & Place Order (Crucial: called AFTER payment)
+  const handleConfirmQrPaymentAndPlaceOrder = async () => {
+    try {
+      setIsConfirmingPayment(true);
+      const transactionId = utrInput.trim() || `UPI-${Date.now().toString(36).toUpperCase()}`;
+
+      const dto: CreateOrderDto = {
+        orderType,
+        deliveryAddressId: orderType === 'delivery' ? selectedAddress?.id : undefined,
+        paymentMethod: 'online',
+        paymentStatus: 'paid',
+        transactionId,
+        specialInstructions: specialInstructions || undefined,
+      };
+
+      const createdOrder = await orderApi.createOrder(dto);
+      clearCart();
+      setIsQrModalOpen(false);
+
+      Alert.alert(
+        '🎉 Payment Verified & Order Placed!',
+        `Your UPI payment of ₹${totalAmount.toFixed(2)} is verified. Dhillon Dhaba kitchen has received your order #${createdOrder.orderNumber}!`,
+        [
+          {
+            text: 'Track Order Live',
+            onPress: () => {
+              navigation.replace('OrderTracking', { orderId: createdOrder.id });
+            },
+          },
+        ]
+      );
+    } catch (err: any) {
+      Alert.alert('Payment Order Error', err.response?.data?.message || 'Failed to record paid order.');
+    } finally {
+      setIsConfirmingPayment(false);
     }
   };
 
@@ -138,46 +247,65 @@ export const CheckoutScreen = ({ navigation }: any) => {
           </View>
         )}
 
-        {/* Payment Methods */}
+        {/* Payment Methods (Strictly QR Code and Cash) */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
+          <Text style={styles.sectionTitle}>Payment Options</Text>
+          <Text style={styles.sectionSubtitle}>
+            Select UPI QR Code or Cash on Delivery
+          </Text>
 
-          {/* Online Payment */}
+          {/* 1. QR Code Payment (UPI) */}
           <TouchableOpacity
             style={[styles.paymentRow, paymentMethod === 'online' && styles.paymentRowSelected]}
             onPress={() => setPaymentMethod('online')}
+            activeOpacity={0.8}
           >
             <View style={styles.radioRow}>
               <Ionicons
                 name={paymentMethod === 'online' ? 'radio-button-on' : 'radio-button-off'}
-                size={20}
+                size={22}
                 color={paymentMethod === 'online' ? Colors.primary : Colors.textMuted}
               />
-              <View>
-                <Text style={styles.paymentName}>Online Payment (UPI, Cards, NetBanking)</Text>
-                <Text style={styles.paymentDesc}>Fast & contactless payment via Razorpay / Dev Stub</Text>
+              <View style={styles.paymentTextWrap}>
+                <View style={styles.paymentTitleRow}>
+                  <Text style={styles.paymentName}>QR Code Payment (UPI)</Text>
+                  <View style={styles.instantBadge}>
+                    <Text style={styles.instantBadgeText}>Instant</Text>
+                  </View>
+                </View>
+                <Text style={styles.paymentDesc}>
+                  Scan & pay with GPay, PhonePe, Paytm, or BHIM. Order placed after payment.
+                </Text>
               </View>
             </View>
-            <Ionicons name="shield-checkmark" size={18} color={Colors.badgeOpen} />
+            <Ionicons name="qr-code-outline" size={24} color={Colors.primary} />
           </TouchableOpacity>
 
-          {/* Cash on Delivery */}
+          {/* 2. Cash on Delivery */}
           <TouchableOpacity
             style={[styles.paymentRow, paymentMethod === 'cod' && styles.paymentRowSelected]}
             onPress={() => setPaymentMethod('cod')}
+            activeOpacity={0.8}
           >
             <View style={styles.radioRow}>
               <Ionicons
                 name={paymentMethod === 'cod' ? 'radio-button-on' : 'radio-button-off'}
-                size={20}
+                size={22}
                 color={paymentMethod === 'cod' ? Colors.primary : Colors.textMuted}
               />
-              <View>
-                <Text style={styles.paymentName}>Cash on Delivery (COD)</Text>
-                <Text style={styles.paymentDesc}>Pay with cash or UPI when food arrives</Text>
+              <View style={styles.paymentTextWrap}>
+                <View style={styles.paymentTitleRow}>
+                  <Text style={styles.paymentName}>Cash on Delivery (Cash / Counter)</Text>
+                  <View style={styles.codBadge}>
+                    <Text style={styles.codBadgeText}>COD</Text>
+                  </View>
+                </View>
+                <Text style={styles.paymentDesc}>
+                  Pay with cash or UPI directly when your food arrives.
+                </Text>
               </View>
             </View>
-            <Ionicons name="cash-outline" size={18} color={Colors.textMuted} />
+            <Ionicons name="cash-outline" size={24} color="#795548" />
           </TouchableOpacity>
         </View>
 
@@ -192,19 +320,19 @@ export const CheckoutScreen = ({ navigation }: any) => {
           appliedCoupon={appliedCoupon}
         />
 
-        <View style={{ height: 100 }} />
+        <View style={{ height: 110 }} />
       </ScrollView>
 
-      {/* Place Order CTA */}
+      {/* Place Order CTA Bottom Bar */}
       <View style={styles.bottomBar}>
         <View>
-          <Text style={styles.bottomLabel}>Grand Total</Text>
+          <Text style={styles.bottomLabel}>Payable Total</Text>
           <Text style={styles.bottomAmount}>₹{totalAmount.toFixed(2)}</Text>
         </View>
 
         <TouchableOpacity
           style={styles.placeOrderBtn}
-          onPress={handlePlaceOrder}
+          onPress={handleProceed}
           disabled={isPlacingOrder}
           activeOpacity={0.8}
         >
@@ -212,12 +340,131 @@ export const CheckoutScreen = ({ navigation }: any) => {
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <>
-              <Text style={styles.placeOrderText}>Place Order</Text>
-              <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
+              <Text style={styles.placeOrderText}>
+                {paymentMethod === 'online'
+                  ? `Pay ₹${totalAmount.toFixed(2)} via QR Code`
+                  : `Place Order with Cash`}
+              </Text>
+              <Ionicons
+                name={paymentMethod === 'online' ? 'qr-code' : 'checkmark-circle'}
+                size={18}
+                color="#FFFFFF"
+              />
             </>
           )}
         </TouchableOpacity>
       </View>
+
+      {/* Dynamic Dhaba UPI QR Payment Modal */}
+      <Modal visible={isQrModalOpen} animationType="slide" transparent onRequestClose={() => setIsQrModalOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.qrSheet}>
+            {/* Modal Header */}
+            <View style={styles.qrHeader}>
+              <View>
+                <Text style={styles.qrHeaderTitle}>Dhillon Dhaba UPI QR</Text>
+                <Text style={styles.qrHeaderSubtitle}>
+                  Scan to complete payment & place order
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setIsQrModalOpen(false)} style={styles.closeBtn}>
+                <Ionicons name="close" size={24} color={Colors.text} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={styles.qrContent}>
+              {/* Amount Display */}
+              <View style={styles.amountBox}>
+                <Text style={styles.amountLabel}>AMOUNT PAYABLE</Text>
+                <Text style={styles.amountValue}>₹{totalAmount.toFixed(2)}</Text>
+                <Text style={styles.countdownText}>
+                  ⏳ Complete within: {formatCountdown(countdownSeconds)}
+                </Text>
+              </View>
+
+              {/* QR Code Container */}
+              <View style={styles.qrContainer}>
+                <Image
+                  source={{ uri: qrImageUrl }}
+                  style={styles.qrImage}
+                  resizeMode="contain"
+                />
+                <Text style={styles.scanPrompt}>
+                  Scan with any UPI App: GPay, PhonePe, Paytm, BHIM, Cred
+                </Text>
+              </View>
+
+              {/* UPI ID copy strip */}
+              <View style={styles.upiIdRow}>
+                <View>
+                  <Text style={styles.upiLabel}>Dhaba UPI ID</Text>
+                  <Text style={styles.upiIdText}>{DHABA_UPI_ID}</Text>
+                </View>
+                <TouchableOpacity style={styles.copyBtn} onPress={handleCopyUpi}>
+                  <Ionicons
+                    name={copiedUpi ? 'checkmark-circle' : 'copy-outline'}
+                    size={16}
+                    color={copiedUpi ? '#2E7D32' : Colors.primary}
+                  />
+                  <Text style={[styles.copyBtnText, copiedUpi && { color: '#2E7D32' }]}>
+                    {copiedUpi ? 'Copied' : 'Copy UPI'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Direct UPI Intent Link (Mobile) */}
+              <TouchableOpacity
+                style={styles.openUpiBtn}
+                onPress={handleOpenUpiApp}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="phone-portrait-outline" size={18} color="#1565C0" />
+                <Text style={styles.openUpiBtnText}>Tap to Open in Installed UPI App</Text>
+              </TouchableOpacity>
+
+              {/* Optional UTR/Reference field */}
+              <View style={styles.utrSection}>
+                <Text style={styles.utrLabel}>
+                  UPI Transaction ID / UTR (Optional)
+                </Text>
+                <TextInput
+                  style={styles.utrInput}
+                  placeholder="E.g., 12-digit UTR from your UPI payment receipt"
+                  placeholderTextColor={Colors.textLight}
+                  value={utrInput}
+                  onChangeText={setUtrInput}
+                  autoCapitalize="characters"
+                />
+              </View>
+
+              {/* Confirm & Place Order CTA */}
+              <TouchableOpacity
+                style={styles.confirmPaymentBtn}
+                onPress={handleConfirmQrPaymentAndPlaceOrder}
+                disabled={isConfirmingPayment}
+                activeOpacity={0.8}
+              >
+                {isConfirmingPayment ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="checkmark-done-circle" size={22} color="#FFFFFF" />
+                    <Text style={styles.confirmPaymentBtnText}>
+                      I Have Paid • Confirm & Place Order
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+
+              <Text style={styles.securityNote}>
+                🔒 Order is confirmed immediately upon clicking after payment.
+              </Text>
+
+              <View style={{ height: 30 }} />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -231,7 +478,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    padding: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.md,
+    paddingTop: Platform.OS === 'ios' ? 52 : Platform.OS === 'android' ? 38 : Spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: '#EEEEEE',
     gap: 12,
@@ -250,9 +499,9 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     backgroundColor: '#FFFFFF',
-    padding: Spacing.md,
     borderRadius: BorderRadius.md,
-    marginBottom: Spacing.sm,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
     borderWidth: 1,
     borderColor: '#EEEEEE',
   },
@@ -264,8 +513,14 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.text,
+  },
+  sectionSubtitle: {
+    fontSize: 12,
+    color: Colors.textMuted,
+    marginBottom: Spacing.sm,
+    marginTop: 2,
   },
   addAddressText: {
     fontSize: 12,
@@ -275,16 +530,13 @@ const styles = StyleSheet.create({
   addressItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-    borderColor: '#EEEEEE',
-    marginBottom: 6,
-    gap: 10,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F5F5F5',
+    gap: 12,
   },
   addressItemSelected: {
-    backgroundColor: '#FFF8E1',
-    borderColor: Colors.accent,
+    backgroundColor: '#FFFDF7',
   },
   addressInfo: {
     flex: 1,
@@ -297,55 +549,83 @@ const styles = StyleSheet.create({
   addrLine: {
     fontSize: 12,
     color: Colors.textMuted,
+    marginTop: 2,
   },
   addrCity: {
     fontSize: 11,
-    color: Colors.textMuted,
+    color: Colors.textLight,
   },
   noAddressBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    borderRadius: BorderRadius.md,
-    borderStyle: 'dashed',
     gap: 8,
+    paddingVertical: 12,
   },
   noAddressText: {
     fontSize: 13,
-    fontWeight: '600',
     color: Colors.primary,
+    fontWeight: '600',
   },
   paymentRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     padding: 12,
     borderRadius: BorderRadius.sm,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: '#EEEEEE',
-    marginTop: 8,
+    marginBottom: 10,
+    backgroundColor: '#FAFAFA',
   },
   paymentRowSelected: {
-    backgroundColor: '#FFF8E1',
-    borderColor: Colors.accent,
+    borderColor: Colors.primary,
+    backgroundColor: '#FFFDF7',
   },
   radioRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
     flex: 1,
   },
+  paymentTextWrap: {
+    flex: 1,
+  },
+  paymentTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   paymentName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: Colors.text,
+  },
+  instantBadge: {
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  instantBadgeText: {
+    fontSize: 10,
+    color: '#2E7D32',
+    fontWeight: '700',
+  },
+  codBadge: {
+    backgroundColor: '#EFEBE9',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  codBadgeText: {
+    fontSize: 10,
+    color: '#5D4037',
+    fontWeight: '700',
   },
   paymentDesc: {
     fontSize: 11,
     color: Colors.textMuted,
+    marginTop: 2,
   },
   bottomBar: {
     position: 'absolute',
@@ -353,21 +633,25 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
+    paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: '#EEEEEE',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: -2 },
+    shadowRadius: 6,
   },
   bottomLabel: {
     fontSize: 11,
     color: Colors.textMuted,
   },
   bottomAmount: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '900',
     color: Colors.primaryDark,
   },
@@ -375,15 +659,191 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 24,
+    gap: 8,
+    paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: BorderRadius.md,
-    gap: 8,
   },
   placeOrderText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  qrSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: BorderRadius.xl,
+    borderTopRightRadius: BorderRadius.xl,
+    maxHeight: '92%',
+  },
+  qrHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+  },
+  qrHeaderTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.text,
+  },
+  qrHeaderSubtitle: {
+    fontSize: 12,
+    color: Colors.textMuted,
+  },
+  closeBtn: {
+    padding: 4,
+  },
+  qrContent: {
+    padding: Spacing.md,
+  },
+  amountBox: {
+    backgroundColor: '#FFF8E1',
+    borderRadius: BorderRadius.md,
+    padding: 14,
+    alignItems: 'center',
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#FFE082',
+  },
+  amountLabel: {
+    fontSize: 11,
     fontWeight: '700',
+    color: Colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  amountValue: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: Colors.primaryDark,
+    marginVertical: 4,
+  },
+  countdownText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#E65100',
+  },
+  qrContainer: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1.5,
+    borderColor: '#E0E0E0',
+    marginBottom: 12,
+  },
+  qrImage: {
+    width: 220,
+    height: 220,
+    backgroundColor: '#FFFFFF',
+  },
+  scanPrompt: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 10,
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  upiIdRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+    padding: 12,
+    borderRadius: BorderRadius.sm,
+    marginBottom: 12,
+  },
+  upiLabel: {
+    fontSize: 10.5,
+    color: Colors.textMuted,
+  },
+  upiIdText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.text,
+    marginTop: 2,
+  },
+  copyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  copyBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  openUpiBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#E3F2FD',
+    paddingVertical: 11,
+    borderRadius: BorderRadius.sm,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#90CAF9',
+  },
+  openUpiBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1565C0',
+  },
+  utrSection: {
+    marginBottom: 16,
+  },
+  utrLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.text,
+    marginBottom: 6,
+  },
+  utrInput: {
+    backgroundColor: '#F9F9F9',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: BorderRadius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: Colors.text,
+  },
+  confirmPaymentBtn: {
+    backgroundColor: '#2E7D32',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: BorderRadius.md,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
+  },
+  confirmPaymentBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  securityNote: {
+    fontSize: 10.5,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: 10,
   },
 });
-

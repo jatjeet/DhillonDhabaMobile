@@ -47,9 +47,14 @@ export const LoginScreen = ({ navigation }: any) => {
     }
   };
 
-  const handleDemoQuickLogin = async () => {
+  const handleAdminQuickLogin = async () => {
     setPhone('9876543210');
     await handleSendOtp('9876543210');
+  };
+
+  const handleCustomerQuickLogin = async () => {
+    setPhone('9834567890');
+    await handleSendOtp('9834567890');
   };
 
   const handleGoBack = () => {
@@ -169,17 +174,40 @@ export const LoginScreen = ({ navigation }: any) => {
 
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
-            <Text style={styles.dividerText}>QUICK DEMO / TEST</Text>
+            <Text style={styles.dividerText}>QUICK TEST ROLES</Text>
             <View style={styles.divider} />
           </View>
 
           <TouchableOpacity
-            style={styles.demoLoginBtn}
-            onPress={handleDemoQuickLogin}
+            style={[styles.demoLoginBtn, { borderColor: '#E65100', backgroundColor: '#FFF3E0' }]}
+            onPress={handleAdminQuickLogin}
             activeOpacity={0.8}
           >
-            <Ionicons name="flash" size={18} color={Colors.primary} />
-            <Text style={styles.demoLoginText}>Quick Test Login (9876543210)</Text>
+            <Ionicons name="shield-checkmark" size={18} color="#E65100" />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.demoLoginText, { color: '#E65100' }]}>
+                👑 Quick Login as Admin (9876543210)
+              </Text>
+              <Text style={{ fontSize: 11, color: '#BF360C', fontWeight: '500', marginTop: 1 }}>
+                Role: Admin ➔ Lands directly on Admin Panel
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.demoLoginBtn, { borderColor: '#2E7D32', backgroundColor: '#E8F5E9', marginTop: 8 }]}
+            onPress={handleCustomerQuickLogin}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="person" size={18} color="#2E7D32" />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.demoLoginText, { color: '#2E7D32' }]}>
+                👤 Quick Login as Customer (9834567890)
+              </Text>
+              <Text style={{ fontSize: 11, color: '#1B5E20', fontWeight: '500', marginTop: 1 }}>
+                Role: Customer ➔ Lands on Food Menu & Cart
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
 

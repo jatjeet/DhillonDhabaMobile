@@ -7,7 +7,18 @@ interface SpiceBadgeProps {
 }
 
 export const SpiceBadge: React.FC<SpiceBadgeProps> = ({ spiceLevel }) => {
-  const level = spiceLevel.toLowerCase();
+  const level = (spiceLevel || '').toLowerCase().trim();
+
+  if (
+    !level ||
+    level === 'not_applicable' ||
+    level === 'not applicable' ||
+    level === 'none' ||
+    level === 'na' ||
+    level === 'n/a'
+  ) {
+    return null;
+  }
 
   let text = 'Mild';
   let color = Colors.spicyMild;

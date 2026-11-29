@@ -66,11 +66,12 @@ export interface MenuItemSummaryDto {
   description?: string | null;
   imageUrl?: string | null;
   isVeg: boolean;
-  spiceLevel: 'mild' | 'medium' | 'spicy' | string;
+  spiceLevel: 'mild' | 'medium' | 'hot' | 'spicy' | 'not_applicable' | string;
   basePrice: number;
   tags: string[];
   variants: VariantDto[];
   addonGroups: AddonGroupDto[];
+  isAvailable?: boolean;
 }
 
 export interface CategoryWithItemsDto {
@@ -84,6 +85,32 @@ export interface MenuItemDetailDto extends MenuItemSummaryDto {
   categoryId: number;
   categoryName: string;
   isAvailable: boolean;
+}
+
+export interface UpdateMenuItemDto {
+  name?: string;
+  description?: string;
+  imageUrl?: string;
+  isVeg?: boolean;
+  spiceLevel?: string;
+  isAvailable?: boolean;
+  basePrice?: number;
+  tags?: string[];
+}
+
+export interface AdminMenuItemResponseDto {
+  id: number;
+  categoryId: number;
+  categoryName: string;
+  name: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  isVeg: boolean;
+  spiceLevel: string;
+  isAvailable: boolean;
+  basePrice: number;
+  variantCount: number;
+  addonGroupCount: number;
 }
 
 export interface CartAddonLineDto {
@@ -272,6 +299,8 @@ export interface CreateOrderDto {
   deliveryAddressId?: number | null;
   paymentMethod: 'cod' | 'online';
   specialInstructions?: string | null;
+  paymentStatus?: 'pending' | 'paid';
+  transactionId?: string | null;
 }
 
 export interface CreatePaymentIntentDto {
@@ -327,4 +356,294 @@ export interface ApiErrorResponse {
   message: string;
   details?: Record<string, string[]>;
 }
+
+// --- Admin DTOs ---
+
+export interface CreateVariantDto {
+  name: string;
+  price: number;
+  isDefault: boolean;
+}
+
+export interface CreateAddonOptionDto {
+  name: string;
+  priceDelta: number;
+}
+
+export interface CreateAddonGroupDto {
+  name: string;
+  isRequired: boolean;
+  minSelect: number;
+  maxSelect: number;
+  options: CreateAddonOptionDto[];
+}
+
+export interface CreateMenuItemDto {
+  outletId: number;
+  categoryId: number;
+  name: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  isVeg: boolean;
+  spiceLevel: 'mild' | 'medium' | 'hot' | string;
+  isAvailable: boolean;
+  basePrice: number;
+  tags: string[];
+  variants: CreateVariantDto[];
+  addonGroups: CreateAddonGroupDto[];
+}
+
+export interface UpdateMenuItemDto {
+  name?: string;
+  description?: string;
+  imageUrl?: string;
+  isVeg?: boolean;
+  spiceLevel?: string;
+  isAvailable?: boolean;
+  basePrice?: number;
+  tags?: string[];
+}
+
+export interface AdminMenuItemResponseDto {
+  id: number;
+  categoryId: number;
+  categoryName: string;
+  name: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  isVeg: boolean;
+  spiceLevel: string;
+  isAvailable: boolean;
+  basePrice: number;
+  variantCount: number;
+  addonGroupCount: number;
+  tags?: string[];
+  variants?: VariantDto[];
+  addonGroups?: AddonGroupDto[];
+}
+
+export interface UploadImageResponseDto {
+  success: boolean;
+  imageUrl: string;
+  fileName: string;
+  fileSize: number;
+}
+
+export interface CreateCategoryDto {
+  outletId: number;
+  name: string;
+  sortOrder: number;
+}
+
+export interface UpdateCategoryDto {
+  name?: string;
+  sortOrder?: number;
+  outletId?: number;
+  isActive?: boolean;
+}
+
+export interface UpdateCategoryStatusDto {
+  isActive: boolean;
+}
+
+export interface CategoryResponseDto {
+  id: number;
+  outletId?: number;
+  name: string;
+  sortOrder: number;
+  isActive?: boolean;
+  itemCount?: number;
+}
+
+export interface UpdateOrderStatusDto {
+  status: 'placed' | 'confirmed' | 'preparing' | 'out_for_delivery' | 'delivered' | 'cancelled';
+  note?: string;
+}
+
+export interface AdminPagedOrdersDto {
+  orders: OrderDetailDto[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface CategorySalesDto {
+  categoryId: number;
+  categoryName: string;
+  totalQuantity: number;
+  totalRevenue: number;
+}
+
+export interface TopSellingItemDto {
+  itemId: number;
+  itemName: string;
+  totalQuantity: number;
+  totalRevenue: number;
+}
+
+export interface SalesAnalyticsDto {
+  range: string;
+  from: string;
+  to: string;
+  totalOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+  totalRevenue?: number;
+  grossSales?: number;
+  averageOrderValue?: number;
+  totalItemsSold?: number;
+  netSales?: number;
+  discountTotal?: number;
+  deliveryFeesTotal?: number;
+  categoryBreakdown?: CategorySalesDto[];
+  topSellingItems?: TopSellingItemDto[];
+}
+
+// --- Admin Users & Roles DTOs ---
+
+export interface AdminUserResponseDto {
+  id: number;
+  phone: string;
+  name?: string | null;
+  email?: string | null;
+  role: 'admin' | 'staff' | 'rider' | 'customer' | string;
+  roleDisplayName?: string | null;
+  isActive: boolean;
+  isDeleted?: boolean;
+  deletedAt?: string | null;
+  createdAt: string;
+}
+
+export interface CreateUserDto {
+  phone: string;
+  name?: string;
+  email?: string;
+  role: string;
+  isActive?: boolean;
+}
+
+export interface UpdateAdminUserDto {
+  name?: string;
+  email?: string;
+  role?: string;
+  isActive?: boolean;
+}
+
+export interface UpdateUserRoleDto {
+  role: 'admin' | 'staff' | 'rider' | 'customer' | string;
+}
+
+export interface RoleResponseDto {
+  id: number;
+  name: string;
+  displayName: string;
+  description?: string;
+  permissions: string[];
+  isSystem: boolean;
+  isActive: boolean;
+  isDeleted?: boolean;
+  deletedAt?: string | null;
+  userCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRoleDto {
+  name: string;
+  displayName: string;
+  description?: string;
+  permissions?: string[];
+}
+
+export interface UpdateRoleDto {
+  displayName?: string;
+  description?: string;
+  permissions?: string[];
+  isActive?: boolean;
+}
+
+export interface PermissionDto {
+  key: string;
+  name: string;
+  description: string;
+}
+
+export interface PermissionGroupDto {
+  module: string;
+  permissions: PermissionDto[];
+}
+
+// --- Admin Coupons DTOs ---
+
+export interface CreateCouponDto {
+  code: string;
+  description?: string;
+  discountType: 'flat' | 'percent';
+  discountValue: number;
+  minOrderValue?: number;
+  maxDiscount?: number | null;
+  validFrom: string;
+  validTo: string;
+  usageLimitPerUser?: number;
+  isActive?: boolean;
+}
+
+export interface UpdateCouponDto {
+  description?: string;
+  discountType?: 'flat' | 'percent';
+  discountValue?: number;
+  minOrderValue?: number;
+  maxDiscount?: number | null;
+  validFrom?: string;
+  validTo?: string;
+  usageLimitPerUser?: number;
+  isActive?: boolean;
+}
+
+export interface CouponResponseDto {
+  id: number;
+  code: string;
+  description?: string | null;
+  discountType: 'flat' | 'percent' | string;
+  discountValue: number;
+  minOrderValue: number;
+  maxDiscount?: number | null;
+  validFrom: string;
+  validTo: string;
+  usageLimitPerUser?: number;
+  isActive: boolean;
+}
+
+// --- Admin Outlets DTOs ---
+
+export interface CreateOutletDto {
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+  pincode: string;
+  opensAt: string;
+  closesAt: string;
+  isDeliveryEnabled: boolean;
+  isPickupEnabled: boolean;
+  deliveryRadiusKm: number;
+  status: 'open' | 'closed' | 'temporarily_paused' | string;
+}
+
+export interface UpdateOutletDto {
+  name?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  status?: 'open' | 'closed' | 'temporarily_paused' | string;
+  opensAt?: string;
+  closesAt?: string;
+  isDeliveryEnabled?: boolean;
+  isPickupEnabled?: boolean;
+  deliveryRadiusKm?: number;
+  avgPrepTimeMinutes?: number;
+}
+
+
 

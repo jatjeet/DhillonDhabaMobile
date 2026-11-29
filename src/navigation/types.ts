@@ -21,5 +21,11 @@ export type RootStackParamList = {
   Checkout: undefined;
   OrderTracking: { orderId: number };
   AddressManager: undefined;
+  AdminDashboard: undefined;
+  AdminMenu: undefined;
+  AdminOrders: undefined;
+  AdminUsers: undefined;
+  AdminCoupons: undefined;
+  AdminOutlets: undefined;
 };
 

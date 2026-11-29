@@ -6,6 +6,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { VegBadge } from './VegBadge';
 import { SpiceBadge } from './SpiceBadge';
 import { useCart } from '../context/CartContext';
+import { resolveImageUrl } from '../api/client';
 
 interface DishCardProps {
   item: MenuItemSummaryDto;
@@ -77,7 +78,7 @@ export const DishCard: React.FC<DishCardProps> = ({ item, onCustomize }) => {
       : 'https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=600&auto=format&fit=crop&q=80';
   };
 
-  const imageUri = item.imageUrl || getDishFallbackImage(item.name, item.isVeg);
+  const imageUri = resolveImageUrl(item.imageUrl) || getDishFallbackImage(item.name, item.isVeg);
 
   return (
     <View style={styles.card}>

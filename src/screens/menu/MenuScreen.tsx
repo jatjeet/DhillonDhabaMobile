@@ -18,18 +18,21 @@ import { useDhaba } from '../../context/DhabaContext';
 import { useCart } from '../../context/CartContext';
 import { menuApi } from '../../api/menuApi';
 import { CategoryWithItemsDto, MenuItemSummaryDto } from '../../types';
+import { mockMenuCategories } from '../../api/mockData';
 
 export const MenuScreen = ({ route, navigation }: any) => {
   const { outlet, refreshDhabaData } = useDhaba();
   const { itemCount, itemTotal } = useCart();
   const initialCategoryId = route?.params?.selectedCategoryId;
 
-  const [categories, setCategories] = useState<CategoryWithItemsDto[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(initialCategoryId || null);
+  const [categories, setCategories] = useState<CategoryWithItemsDto[]>(mockMenuCategories);
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(
+    initialCategoryId || mockMenuCategories[0]?.id || null
+  );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterType, setFilterType] = useState<'all' | 'veg' | 'nonveg'>('all');
   const [customizingItem, setCustomizingItem] = useState<MenuItemSummaryDto | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
   useEffect(() => {
@@ -37,16 +40,17 @@ export const MenuScreen = ({ route, navigation }: any) => {
   }, [outlet]);
 
   const loadMenu = async () => {
-    if (!outlet) return;
+    const targetOutletId = outlet?.id || 1;
     try {
-      setIsLoading(true);
-      const cats = await menuApi.getFullMenu(outlet.id);
-      setCategories(cats);
-      if (!selectedCategory && cats.length > 0) {
-        setSelectedCategory(cats[0].id);
+      const cats = await menuApi.getFullMenu(targetOutletId);
+      if (cats && cats.length > 0) {
+        setCategories(cats);
+        if (!selectedCategory) {
+          setSelectedCategory(cats[0].id);
+        }
       }
     } catch (err) {
-      console.warn('Failed to load menu', err);
+      console.warn('Live menu fetch failed, keeping fallback:', err);
     } finally {
       setIsLoading(false);
       setRefreshing(false);

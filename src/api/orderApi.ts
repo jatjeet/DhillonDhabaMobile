@@ -21,7 +21,7 @@ export const orderApi = {
         orderNumber: `DHL-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 90) + 10}`,
         orderType: dto.orderType,
         paymentMethod: dto.paymentMethod,
-        paymentStatus: dto.paymentMethod === 'cod' ? 'pending' : 'success',
+        paymentStatus: dto.paymentStatus || (dto.paymentMethod === 'cod' ? 'pending' : 'paid'),
         specialInstructions: dto.specialInstructions || null,
         placedAt: new Date().toISOString(),
         estimatedDeliveryTime: new Date(Date.now() + 30 * 60 * 1000).toISOString(),

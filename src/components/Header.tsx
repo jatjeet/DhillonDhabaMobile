@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { Colors, Spacing, Typography } from '../theme';
 import { useDhaba } from '../context/DhabaContext';
 import { useAuth } from '../context/AuthContext';
@@ -11,10 +12,12 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onAddressPress, showAddress = true }) => {
+  const navigation = useNavigation<any>();
   const { outlet, outletStatus, selectedAddress } = useDhaba();
-  const { isDemoMode } = useAuth();
+  const { user, isDemoMode } = useAuth();
 
   const isOpen = outletStatus?.isOpen ?? true;
+  const isAdmin = user?.role?.toLowerCase() === 'admin';
 
   return (
     <View style={styles.container}>
@@ -31,6 +34,28 @@ export const Header: React.FC<HeaderProps> = ({ onAddressPress, showAddress = tr
         </View>
 
         <View style={styles.rightBadges}>
+          {isAdmin && (
+            <TouchableOpacity
+              style={styles.adminBadge}
+              onPress={() => {
+                try {
+                  const parent = navigation.getParent();
+                  if (parent) {
+                    parent.navigate('AdminDashboard');
+                  } else {
+                    navigation.navigate('AdminDashboard');
+                  }
+                } catch {
+                  navigation.navigate('AdminDashboard');
+                }
+              }}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="build" size={11} color={Colors.primary} />
+              <Text style={styles.adminText}>ADMIN</Text>
+            </TouchableOpacity>
+          )}
+
           {isDemoMode && (
             <View style={styles.demoBadge}>
               <Text style={styles.demoText}>DEMO</Text>
@@ -107,6 +132,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  adminBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF8E1',
+    borderColor: Colors.primary,
+    borderWidth: 1,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    gap: 3,
+  },
+  adminText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: Colors.primary,
   },
   demoBadge: {
     backgroundColor: Colors.accentSoft,

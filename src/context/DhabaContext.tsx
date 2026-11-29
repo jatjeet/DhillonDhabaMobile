@@ -18,11 +18,11 @@ interface DhabaContextType {
 const DhabaContext = createContext<DhabaContextType>({} as DhabaContextType);
 
 export const DhabaProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [outlet, setOutlet] = useState<OutletResponseDto | null>(null);
-  const [outletStatus, setOutletStatus] = useState<OutletStatusDto | null>(null);
+  const [outlet, setOutlet] = useState<OutletResponseDto | null>(mockOutlet);
+  const [outletStatus, setOutletStatus] = useState<OutletStatusDto | null>(mockOutletStatus);
   const [addresses, setAddresses] = useState<AddressResponseDto[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<AddressResponseDto | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   useEffect(() => {
     refreshDhabaData();
@@ -30,7 +30,6 @@ export const DhabaProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const refreshDhabaData = async () => {
     try {
-      setIsLoading(true);
       const outlets = await outletApi.getAll();
       if (outlets.length > 0) {
         setOutlet(outlets[0]);
@@ -39,7 +38,11 @@ export const DhabaProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       await reloadAddresses();
     } catch (err) {
-      console.warn('Failed to load dhaba data:', err);
+      console.warn('Failed to load live dhaba data, using local fallback:', err);
+      if (!outlet) {
+        setOutlet(mockOutlet);
+        setOutletStatus(mockOutletStatus);
+      }
     } finally {
       setIsLoading(false);
     }

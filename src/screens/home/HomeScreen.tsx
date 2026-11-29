@@ -20,15 +20,16 @@ import { useCart } from '../../context/CartContext';
 import { menuApi } from '../../api/menuApi';
 import { outletApi } from '../../api/outletApi';
 import { CategoryWithItemsDto, MenuItemSummaryDto, PagedReviewsDto } from '../../types';
+import { mockMenuCategories } from '../../api/mockData';
 
 export const HomeScreen = ({ navigation }: any) => {
   const { outlet, outletStatus, refreshDhabaData, isLoading: isDhabaLoading } = useDhaba();
   const { itemCount, itemTotal } = useCart();
 
-  const [categories, setCategories] = useState<CategoryWithItemsDto[]>([]);
+  const [categories, setCategories] = useState<CategoryWithItemsDto[]>(mockMenuCategories);
   const [reviewsData, setReviewsData] = useState<PagedReviewsDto | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [isMenuLoading, setIsMenuLoading] = useState<boolean>(true);
+  const [isMenuLoading, setIsMenuLoading] = useState<boolean>(false);
   const [customizingItem, setCustomizingItem] = useState<MenuItemSummaryDto | null>(null);
 
   useEffect(() => {
@@ -36,17 +37,20 @@ export const HomeScreen = ({ navigation }: any) => {
   }, [outlet]);
 
   const loadHomeData = async () => {
-    if (!outlet) return;
+    const targetOutletId = outlet?.id || 1;
     try {
-      setIsMenuLoading(true);
       const [menu, reviews] = await Promise.all([
-        menuApi.getFullMenu(outlet.id),
-        outletApi.getReviews(outlet.id, 1, 3),
+        menuApi.getFullMenu(targetOutletId),
+        outletApi.getReviews(targetOutletId, 1, 3).catch(() => null),
       ]);
-      setCategories(menu);
-      setReviewsData(reviews);
+      if (menu && menu.length > 0) {
+        setCategories(menu);
+      }
+      if (reviews) {
+        setReviewsData(reviews);
+      }
     } catch (err) {
-      console.warn('Failed to load home data', err);
+      console.warn('Live menu fetch failed, keeping fallback:', err);
     } finally {
       setIsMenuLoading(false);
     }

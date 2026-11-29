@@ -2,6 +2,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform, NativeModules } from 'react-native';
+import Constants from 'expo-constants';
 
 const STORAGE_KEYS = {
   ACCESS_TOKEN: '@dhillon_access_token',
@@ -19,8 +20,29 @@ export function resolveDefaultBaseUrl(): string {
     return `http://${host}:5088`;
   }
 
-  // 2. React Native DEV on physical device / Expo Go: extract Metro host LAN IP (e.g. 192.168.1.8)
+  // 2. React Native DEV on physical device / Expo Go: extract Metro host LAN IP from expo-constants
   try {
+    const hostUri =
+      Constants.expoConfig?.hostUri ||
+      (Constants as any)?.manifest2?.extra?.expoClient?.hostUri ||
+      (Constants as any)?.manifest?.debuggerHost;
+
+    if (hostUri) {
+      const ip = hostUri.split(':')[0];
+      if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
+        return `http://${ip}:5088`;
+      }
+    }
+
+    const linkingUri = Constants.linkingUri || (Constants as any)?.experienceUrl;
+    if (linkingUri) {
+      const match = linkingUri.match(/:\/\/([^:/]+)/);
+      const ip = match?.[1];
+      if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
+        return `http://${ip}:5088`;
+      }
+    }
+
     const scriptURL = (NativeModules as any)?.SourceCode?.scriptURL;
     if (scriptURL) {
       const parts = scriptURL.split('://')[1]?.split('/')[0]?.split(':');
@@ -31,22 +53,34 @@ export function resolveDefaultBaseUrl(): string {
     }
   } catch {}
 
-  // 3. Android Emulator accesses host loopback via 10.0.2.2
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:5088';
-  }
-
-  return 'http://localhost:5088';
+  // 3. Fallback to developer PC Wi-Fi LAN IP (verified reachable on local network)
+  return 'http://192.168.1.8:5088';
 }
 
 export const DEFAULT_BASE_URL = resolveDefaultBaseUrl();
+
+// Helper: Convert relative backend static paths (e.g. /uploads/menu/xyz.jpg) to full fetchable URLs
+export function resolveImageUrl(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('data:') ||
+    url.startsWith('blob:') ||
+    url.startsWith('file:')
+  ) {
+    return url;
+  }
+  const base = apiClient.defaults.baseURL || DEFAULT_BASE_URL;
+  return `${base}${url.startsWith('/') ? '' : '/'}${url}`;
+}
 
 export const apiClient = axios.create({
   baseURL: DEFAULT_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 5000,
 });
 
 // Helper: Get or create persistent unique device id

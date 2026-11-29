@@ -32,7 +32,10 @@ export const OtpScreen = ({ route, navigation }: any) => {
   const [email, setEmail] = useState<string>('');
   const [isSavingProfile, setIsSavingProfile] = useState<boolean>(false);
 
-  const { verifyOtp, requestOtp, updateProfile } = useAuth();
+  const { verifyOtp, requestOtp, updateProfile, user } = useAuth();
+
+  const cleanPhone = (phone || '').replace(/\D/g, '');
+  const isAdminCandidate = cleanPhone.endsWith('9876543210') || cleanPhone.endsWith('0001');
 
   useEffect(() => {
     let interval: any = null;
@@ -42,22 +45,31 @@ export const OtpScreen = ({ route, navigation }: any) => {
     return () => clearInterval(interval);
   }, [timer]);
 
-  const navigateToHome = () => {
+  const navigateToRoleDestination = (userRole?: string) => {
+    const role = (userRole || (isAdminCandidate ? 'admin' : 'customer')).trim().toLowerCase();
+    const isAdmin = role === 'admin';
+
     try {
       const parent = navigation.getParent();
-      if (parent) {
-        parent.reset({
+      const targetNav = parent || navigation;
+
+      if (isAdmin) {
+        targetNav.reset({
+          index: 0,
+          routes: [{ name: 'AdminDashboard' }],
+        });
+      } else {
+        targetNav.reset({
           index: 0,
           routes: [{ name: 'MainTabs', params: { screen: 'Home' } }],
         });
-        return;
       }
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'MainTabs', params: { screen: 'Home' } }],
-      });
     } catch {
-      navigation.navigate('MainTabs', { screen: 'Home' });
+      if (isAdmin) {
+        navigation.navigate('AdminDashboard');
+      } else {
+        navigation.navigate('MainTabs', { screen: 'Home' });
+      }
     }
   };
 
@@ -71,8 +83,22 @@ export const OtpScreen = ({ route, navigation }: any) => {
       setIsVerifying(true);
       const res = await verifyOtp(phone, otp);
       if (res.success) {
-        // Navigate immediately to Home screen after OTP verification
-        navigateToHome();
+        const userRole = res.user?.role?.toLowerCase() || (isAdminCandidate ? 'admin' : 'customer');
+        const isAdmin = userRole === 'admin';
+
+        if (isAdmin) {
+          showAlert(
+            '👑 Welcome, Dhaba Admin!',
+            `Logged in as ${res.user?.name || 'Kamal Dhillon'}. Redirecting to Admin Panel.`
+          );
+        } else {
+          showAlert(
+            '🍲 Welcome to Dhillon Dhaba!',
+            `Logged in as ${res.user?.name || 'Customer'}. Redirecting to Customer Food Menu.`
+          );
+        }
+
+        navigateToRoleDestination(userRole);
       } else {
         showAlert('Verification Failed', 'Incorrect OTP. Please check and try again.');
       }
@@ -92,7 +118,7 @@ export const OtpScreen = ({ route, navigation }: any) => {
     try {
       setIsSavingProfile(true);
       await updateProfile(name.trim(), email.trim());
-      navigateToHome();
+      navigateToRoleDestination(user?.role);
     } catch (err: any) {
       showAlert('Error', err.response?.data?.message || 'Failed to complete registration');
     } finally {
@@ -101,7 +127,7 @@ export const OtpScreen = ({ route, navigation }: any) => {
   };
 
   const handleSkipRegistration = () => {
-    navigateToHome();
+    navigateToRoleDestination(user?.role);
   };
 
   const handleResend = async () => {
@@ -156,6 +182,42 @@ export const OtpScreen = ({ route, navigation }: any) => {
               We sent a 6-digit verification code to{' '}
               <Text style={styles.phoneHighlight}>+91 {phone}</Text>
             </Text>
+
+            {/* Role Destination Banner */}
+            <View
+              style={[
+                styles.roleBadgeBanner,
+                isAdminCandidate ? styles.adminRoleBanner : styles.customerRoleBanner,
+              ]}
+            >
+              <Ionicons
+                name={isAdminCandidate ? 'shield-checkmark' : 'person-circle'}
+                size={18}
+                color={isAdminCandidate ? '#E65100' : '#2E7D32'}
+              />
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[
+                    styles.roleBadgeTitle,
+                    { color: isAdminCandidate ? '#BF360C' : '#1B5E20' },
+                  ]}
+                >
+                  {isAdminCandidate
+                    ? '👑 Identified: Dhaba Admin'
+                    : '👤 Identified: Dhaba Customer'}
+                </Text>
+                <Text
+                  style={[
+                    styles.roleBadgeSubtitle,
+                    { color: isAdminCandidate ? '#E65100' : '#2E7D32' },
+                  ]}
+                >
+                  {isAdminCandidate
+                    ? 'Upon verification, you will land on Admin Panel'
+                    : 'Upon verification, you will land on Food Ordering Menu'}
+                </Text>
+              </View>
+            </View>
 
             {/* Hint / Dev Banner */}
             <View style={styles.hintBanner}>
@@ -353,6 +415,32 @@ const styles = StyleSheet.create({
   phoneHighlight: {
     fontWeight: '700',
     color: Colors.text,
+  },
+  roleBadgeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: BorderRadius.sm,
+    marginBottom: Spacing.sm,
+    gap: 8,
+    borderWidth: 1,
+  },
+  adminRoleBanner: {
+    backgroundColor: '#FFF3E0',
+    borderColor: '#FFE082',
+  },
+  customerRoleBanner: {
+    backgroundColor: '#E8F5E9',
+    borderColor: '#C8E6C9',
+  },
+  roleBadgeTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  roleBadgeSubtitle: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 1,
   },
   hintBanner: {
     flexDirection: 'row',

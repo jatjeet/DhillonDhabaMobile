@@ -28,6 +28,7 @@ export const ProfileScreen = ({ navigation }: any) => {
     logout,
   } = useAuth();
   const { outlet } = useDhaba();
+  const isAdmin = user?.role?.toLowerCase() === 'admin';
 
   const [isEditProfileOpen, setIsEditProfileOpen] = useState<boolean>(false);
   const [name, setName] = useState<string>(user?.name || '');
@@ -92,7 +93,26 @@ export const ProfileScreen = ({ navigation }: any) => {
           </View>
 
           <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>{user?.name || (user ? 'Dhaba Patron' : 'Guest User')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={styles.profileName}>{user?.name || (user ? 'Dhaba Patron' : 'Guest User')}</Text>
+              {user?.role && (
+                <View
+                  style={[
+                    styles.roleBadge,
+                    user.role.toLowerCase() === 'admin' ? styles.roleBadgeAdmin : styles.roleBadgeCustomer,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.roleBadgeText,
+                      user.role.toLowerCase() === 'admin' ? styles.roleBadgeAdminText : styles.roleBadgeCustomerText,
+                    ]}
+                  >
+                    {user.role.toLowerCase() === 'admin' ? '👑 ADMIN' : '👤 CUSTOMER'}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text style={styles.profilePhone}>
               {user?.phone ? `+91 ${user.phone}` : 'Not signed in'}
             </Text>
@@ -119,6 +139,40 @@ export const ProfileScreen = ({ navigation }: any) => {
             </TouchableOpacity>
           )}
         </View>
+
+        {/* Admin Portal Quick Card */}
+        {isAdmin && (
+          <TouchableOpacity
+            style={styles.adminBannerCard}
+            onPress={() => {
+              try {
+                const parent = navigation.getParent();
+                if (parent) {
+                  parent.navigate('AdminDashboard');
+                } else {
+                  navigation.navigate('AdminDashboard');
+                }
+              } catch {
+                navigation.navigate('AdminDashboard');
+              }
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={styles.adminIconBox}>
+              <Ionicons name="restaurant" size={22} color="#FFFFFF" />
+            </View>
+            <View style={styles.adminTextWrap}>
+              <View style={styles.adminTagRow}>
+                <Text style={styles.adminBadge}>DHABA OWNER & ADMIN</Text>
+              </View>
+              <Text style={styles.adminTitle}>Admin Portal & Menu Rates</Text>
+              <Text style={styles.adminSubtitle}>
+                Manage users & roles, menu rates, outlets, coupons & kitchen
+              </Text>
+            </View>
+            <Ionicons name="arrow-forward-circle" size={26} color={Colors.primary} />
+          </TouchableOpacity>
+        )}
 
         {/* Quick Menu Options */}
         <View style={styles.menuCard}>
@@ -397,6 +451,30 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.text,
   },
+  roleBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  roleBadgeAdmin: {
+    backgroundColor: '#FFF3E0',
+    borderColor: '#FFE082',
+  },
+  roleBadgeCustomer: {
+    backgroundColor: '#E8F5E9',
+    borderColor: '#C8E6C9',
+  },
+  roleBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+  },
+  roleBadgeAdminText: {
+    color: '#E65100',
+  },
+  roleBadgeCustomerText: {
+    color: '#2E7D32',
+  },
   profilePhone: {
     fontSize: 13,
     color: Colors.textMuted,
@@ -408,6 +486,48 @@ const styles = StyleSheet.create({
   },
   editBtn: {
     padding: 8,
+  },
+  adminBannerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF8E1',
+    borderWidth: 1.5,
+    borderColor: Colors.accent,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.md,
+  },
+  adminIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  adminTextWrap: {
+    flex: 1,
+    marginLeft: 12,
+    paddingRight: 6,
+  },
+  adminTagRow: {
+    marginBottom: 2,
+  },
+  adminBadge: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: Colors.primaryDark,
+    letterSpacing: 0.8,
+  },
+  adminTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.text,
+  },
+  adminSubtitle: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 2,
   },
   menuCard: {
     backgroundColor: '#FFFFFF',

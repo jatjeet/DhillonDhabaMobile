@@ -7,6 +7,12 @@ import { OtpScreen } from '../screens/auth/OtpScreen';
 import { CheckoutScreen } from '../screens/checkout/CheckoutScreen';
 import { OrderTrackingScreen } from '../screens/orders/OrderTrackingScreen';
 import { AddressManagerScreen } from '../screens/profile/AddressManagerScreen';
+import { AdminDashboardScreen } from '../screens/admin/AdminDashboardScreen';
+import { AdminMenuScreen } from '../screens/admin/AdminMenuScreen';
+import { AdminOrdersScreen } from '../screens/admin/AdminOrdersScreen';
+import { AdminUsersScreen } from '../screens/admin/AdminUsersScreen';
+import { AdminCouponsScreen } from '../screens/admin/AdminCouponsScreen';
+import { AdminOutletsScreen } from '../screens/admin/AdminOutletsScreen';
 import { RootStackParamList, AuthStackParamList } from './types';
 import { useAuth } from '../context/AuthContext';
 import { ActivityIndicator, View } from 'react-native';
@@ -43,6 +49,12 @@ export const RootNavigator = () => {
         <Stack.Screen name="Checkout" component={CheckoutScreen} />
         <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
         <Stack.Screen name="AddressManager" component={AddressManagerScreen} />
+        <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
+        <Stack.Screen name="AdminMenu" component={AdminMenuScreen} />
+        <Stack.Screen name="AdminOrders" component={AdminOrdersScreen} />
+        <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
+        <Stack.Screen name="AdminCoupons" component={AdminCouponsScreen} />
+        <Stack.Screen name="AdminOutlets" component={AdminOutletsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -1,6 +1,6 @@
 import { apiClient, getDemoMode } from './client';
 import { AddressResponseDto, CreateAddressDto, UpdateAddressDto, UserDto } from '../types';
-import { mockAddresses, mockUser } from './mockData';
+import { mockAddresses, getActiveMockUser, setActiveMockUser } from './mockData';
 
 let localAddresses = [...mockAddresses];
 
@@ -9,7 +9,7 @@ export const meApi = {
     const isDemo = await getDemoMode();
     if (isDemo) {
       await new Promise(r => setTimeout(r, 150));
-      return mockUser;
+      return getActiveMockUser();
     }
     const res = await apiClient.get<UserDto>('/v1/me');
     return res.data;
@@ -19,7 +19,10 @@ export const meApi = {
     const isDemo = await getDemoMode();
     if (isDemo) {
       await new Promise(r => setTimeout(r, 200));
-      return { ...mockUser, ...dto };
+      const current = getActiveMockUser();
+      const updated = { ...current, ...dto };
+      setActiveMockUser(updated);
+      return updated;
     }
     const res = await apiClient.patch<UserDto>('/v1/me', dto);
     return res.data;

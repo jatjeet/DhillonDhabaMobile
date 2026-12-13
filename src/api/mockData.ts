@@ -25,6 +25,7 @@ export const mockOutlet: OutletResponseDto = {
   isPickupEnabled: true,
   deliveryRadiusKm: 12.0,
   status: 'active',
+  upiId: 'dhillondhaba@upi',
 };
 
 export const mockOutletStatus: OutletStatusDto = {

@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Switch,
   TextInput,
   Modal,
   ActivityIndicator,
@@ -21,11 +20,6 @@ export const ProfileScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const {
     user,
-    isAuthenticated,
-    isDemoMode,
-    baseUrl,
-    toggleDemoMode,
-    updateBaseUrl,
     updateProfile,
     logout,
   } = useAuth();
@@ -35,9 +29,6 @@ export const ProfileScreen = ({ navigation }: any) => {
   const [isEditProfileOpen, setIsEditProfileOpen] = useState<boolean>(false);
   const [name, setName] = useState<string>(user?.name || '');
   const [email, setEmail] = useState<string>(user?.email || '');
-
-  const [isUrlModalOpen, setIsUrlModalOpen] = useState<boolean>(false);
-  const [customUrl, setCustomUrl] = useState<string>(baseUrl);
 
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState<boolean>(false);
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
@@ -49,16 +40,6 @@ export const ProfileScreen = ({ navigation }: any) => {
       showAlert('Profile Updated', 'Your details have been saved.');
     } catch (err: any) {
       showAlert('Error', 'Failed to update profile');
-    }
-  };
-
-  const handleSaveUrl = async () => {
-    try {
-      await updateBaseUrl(customUrl.trim());
-      setIsUrlModalOpen(false);
-      showAlert('Backend URL Updated', `API base URL set to: ${customUrl}`);
-    } catch {
-      showAlert('Error', 'Failed to update URL');
     }
   };
 
@@ -209,54 +190,6 @@ export const ProfileScreen = ({ navigation }: any) => {
           </TouchableOpacity>
         </View>
 
-        {/* Developer & Environment Settings */}
-        <View style={styles.menuCard}>
-          <Text style={styles.sectionHeading}>ENVIRONMENT & DEVELOPER TOOLS</Text>
-
-          {/* Demo Mode Toggle */}
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextWrap}>
-              <View style={styles.demoTitleRow}>
-                <Ionicons name="flash-outline" size={18} color={Colors.primary} />
-                <Text style={styles.menuTitle}>Mock Demo Mode</Text>
-              </View>
-              <Text style={styles.menuSubtitle}>
-                {isDemoMode
-                  ? 'Active: App runs fully offline with rich Dhillon Dhaba menu'
-                  : 'Inactive: Directly calls ASP.NET Core Web API'}
-              </Text>
-            </View>
-            <Switch
-              value={isDemoMode}
-              onValueChange={toggleDemoMode}
-              trackColor={{ false: '#767577', true: Colors.primaryLight }}
-              thumbColor={isDemoMode ? Colors.primary : '#f4f3f4'}
-            />
-          </View>
-
-          <View style={styles.divider} />
-
-          {/* Backend Base URL */}
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => {
-              setCustomUrl(baseUrl);
-              setIsUrlModalOpen(true);
-            }}
-          >
-            <View style={styles.menuIconWrap}>
-              <Ionicons name="server-outline" size={20} color={Colors.primary} />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>Backend API URL</Text>
-              <Text style={styles.menuSubtitle} numberOfLines={1}>
-                {baseUrl || 'Tap to configure endpoint'}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textLight} />
-          </TouchableOpacity>
-        </View>
-
         {/* Dhaba Info Card */}
         <View style={styles.infoCard}>
           <Text style={styles.dhabaName}>{outlet?.name || 'Dhillon Dhaba'}</Text>
@@ -323,66 +256,6 @@ export const ProfileScreen = ({ navigation }: any) => {
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSaveProfile}>
                 <Text style={styles.modalSaveText}>Save</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Backend URL Modal */}
-      <Modal visible={isUrlModalOpen} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Configure Backend API</Text>
-            <Text style={styles.modalSubtitle}>
-              For testing on physical phone via Expo Go, enter your PC's LAN IP (e.g. http://192.168.1.11:8085):
-            </Text>
-
-            <TextInput
-              style={styles.modalInput}
-              value={customUrl}
-              onChangeText={setCustomUrl}
-              placeholder="http://192.168.1.11:8085"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-
-            <View style={{ flexDirection: 'row', gap: 8, marginVertical: 8 }}>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  padding: 8,
-                  backgroundColor: '#F3F4F6',
-                  borderRadius: 6,
-                  alignItems: 'center',
-                }}
-                onPress={() => setCustomUrl('http://192.168.1.11:8080')}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.primary }}>Docker :8080</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  padding: 8,
-                  backgroundColor: '#F3F4F6',
-                  borderRadius: 6,
-                  alignItems: 'center',
-                }}
-                onPress={() => setCustomUrl('http://192.168.1.11:8085')}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.primary }}>Proxy :8085</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setIsUrlModalOpen(false)}
-              >
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSaveUrl}>
-                <Text style={styles.modalSaveText}>Save URL</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -566,15 +439,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EEEEEE',
   },
-  sectionHeading: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: Colors.textLight,
-    letterSpacing: 0.8,
-    paddingHorizontal: 8,
-    paddingTop: 6,
-    paddingBottom: 2,
-  },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -607,22 +471,6 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#F5F5F5',
     marginHorizontal: 8,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-  },
-  toggleTextWrap: {
-    flex: 1,
-    paddingRight: 10,
-  },
-  demoTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   infoCard: {
     backgroundColor: '#FFF8E1',

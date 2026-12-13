@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,12 +16,8 @@ import { BillBreakdown } from '../../components/BillBreakdown';
 import { useCart } from '../../context/CartContext';
 import { useDhaba } from '../../context/DhabaContext';
 import { useAuth } from '../../context/AuthContext';
-
-const quickCoupons = [
-  { code: 'DHABA100', title: 'Flat ₹100 OFF' },
-  { code: 'FREEDEL', title: 'Free Delivery' },
-  { code: 'TASTE20', title: '20% Special Discount' },
-];
+import { cartApi } from '../../api/cartApi';
+import { CouponResponseDto } from '../../types';
 
 export const CartScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
@@ -47,16 +44,44 @@ export const CartScreen = ({ navigation }: any) => {
   const { selectedAddress } = useDhaba();
   const { isAuthenticated } = useAuth();
   const [couponInput, setCouponInput] = useState<string>('');
+  const [availableCoupons, setAvailableCoupons] = useState<CouponResponseDto[]>([]);
+  const [isLoadingCoupons, setIsLoadingCoupons] = useState<boolean>(false);
+  const [applyingCode, setApplyingCode] = useState<string | null>(null);
+
+  const loadCoupons = useCallback(async () => {
+    try {
+      setIsLoadingCoupons(true);
+      const list = await cartApi.getAvailableCoupons();
+      setAvailableCoupons(list);
+    } catch (err) {
+      console.warn('Failed to fetch available coupons:', err);
+    } finally {
+      setIsLoadingCoupons(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCoupons();
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      loadCoupons();
+    });
+    return unsubscribe;
+  }, [navigation, loadCoupons]);
 
   const handleApplyCoupon = async (code?: string) => {
-    const targetCode = code || couponInput;
+    const targetCode = (code || couponInput).trim().toUpperCase();
     if (!targetCode) return;
-    const res = await applyCouponCode(targetCode);
-    if (res.success) {
-      setCouponInput('');
-      Alert.alert('Success', res.message);
-    } else {
-      Alert.alert('Coupon Alert', res.message);
+    setApplyingCode(targetCode);
+    try {
+      const res = await applyCouponCode(targetCode);
+      if (res.success) {
+        setCouponInput('');
+        Alert.alert('Coupon Applied', res.message);
+      } else {
+        Alert.alert('Coupon Alert', res.message);
+      }
+    } finally {
+      setApplyingCode(null);
     }
   };
 
@@ -242,19 +267,90 @@ export const CartScreen = ({ navigation }: any) => {
                 </TouchableOpacity>
               </View>
 
-              {/* Quick Coupon Chips */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quickCoupons}>
-                {quickCoupons.map(c => (
-                  <TouchableOpacity
-                    key={c.code}
-                    style={styles.couponPill}
-                    onPress={() => handleApplyCoupon(c.code)}
-                  >
-                    <Text style={styles.couponPillCode}>{c.code}</Text>
-                    <Text style={styles.couponPillDesc}>{c.title}</Text>
+              {/* Available Coupons List */}
+              <View style={styles.couponListSection}>
+                <View style={styles.couponListHeader}>
+                  <Text style={styles.couponListHeading}>
+                    Available Coupons ({availableCoupons.length})
+                  </Text>
+                  <TouchableOpacity onPress={loadCoupons} disabled={isLoadingCoupons}>
+                    <Text style={styles.refreshCouponsText}>
+                      {isLoadingCoupons ? 'Loading...' : 'Refresh'}
+                    </Text>
                   </TouchableOpacity>
-                ))}
-              </ScrollView>
+                </View>
+
+                {isLoadingCoupons && availableCoupons.length === 0 ? (
+                  <ActivityIndicator size="small" color={Colors.primary} style={{ marginVertical: 10 }} />
+                ) : availableCoupons.length === 0 ? (
+                  <Text style={styles.noCouponsText}>
+                    No active promo coupons right now. Enter a code above if you have one.
+                  </Text>
+                ) : (
+                  availableCoupons.map(coupon => {
+                    const isPercent = coupon.discountType === 'percent';
+                    const discountSummary = isPercent
+                      ? `${coupon.discountValue}% OFF${coupon.maxDiscount ? ` (up to ₹${coupon.maxDiscount})` : ''}`
+                      : `Flat ₹${coupon.discountValue} OFF`;
+                    const isEligible = itemTotal >= (coupon.minOrderValue || 0);
+                    const amountNeeded = Math.max(0, (coupon.minOrderValue || 0) - itemTotal);
+                    const isApplyingThis = applyingCode === coupon.code;
+
+                    return (
+                      <TouchableOpacity
+                        key={coupon.id}
+                        style={[styles.couponListItem, !isEligible && styles.couponListItemLocked]}
+                        onPress={() => handleApplyCoupon(coupon.code)}
+                        disabled={isApplyingThis || applyingCode !== null}
+                        activeOpacity={0.75}
+                      >
+                        <View style={styles.couponItemLeft}>
+                          <View style={styles.couponItemTopRow}>
+                            <View style={styles.couponCodeTag}>
+                              <Ionicons name="pricetag" size={12} color={Colors.primaryDark} />
+                              <Text style={styles.couponCodeTagText}>{coupon.code}</Text>
+                            </View>
+                            <Text style={styles.couponDiscountBadge}>{discountSummary}</Text>
+                          </View>
+
+                          {coupon.description ? (
+                            <Text style={styles.couponItemDesc} numberOfLines={2}>
+                              {coupon.description}
+                            </Text>
+                          ) : null}
+
+                          <Text style={styles.couponMetaText}>
+                            {coupon.minOrderValue > 0
+                              ? `Min order: ₹${coupon.minOrderValue}`
+                              : 'No minimum order'}
+                            {!isEligible ? ` • Add ₹${amountNeeded.toFixed(0)} more` : ''}
+                          </Text>
+                        </View>
+
+                        <View
+                          style={[
+                            styles.couponSelectBtn,
+                            !isEligible && styles.couponSelectBtnLocked,
+                          ]}
+                        >
+                          {isApplyingThis ? (
+                            <ActivityIndicator size="small" color={Colors.primary} />
+                          ) : (
+                            <Text
+                              style={[
+                                styles.couponSelectBtnText,
+                                !isEligible && styles.couponSelectBtnTextLocked,
+                              ]}
+                            >
+                              {isEligible ? 'APPLY' : 'LOCKED'}
+                            </Text>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })
+                )}
+              </View>
             </>
           )}
         </View>
@@ -555,25 +651,109 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 12,
   },
-  quickCoupons: {
-    marginTop: 4,
+  couponListSection: {
+    marginTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F3F3',
+    paddingTop: 10,
   },
-  couponPill: {
-    backgroundColor: '#FFF8E1',
-    borderColor: Colors.accent,
-    borderWidth: 1,
-    borderRadius: BorderRadius.sm,
-    paddingHorizontal: 10,
+  couponListHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  couponListHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  refreshCouponsText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  noCouponsText: {
+    fontSize: 12,
+    color: Colors.textMuted,
     paddingVertical: 6,
-    marginRight: 8,
   },
-  couponPillCode: {
+  couponListItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFBF2',
+    borderWidth: 1,
+    borderColor: '#FFE082',
+    borderRadius: BorderRadius.sm,
+    padding: 10,
+    marginBottom: 8,
+    gap: 10,
+  },
+  couponListItemLocked: {
+    backgroundColor: '#FAFAFA',
+    borderColor: '#E5E5E5',
+  },
+  couponItemLeft: {
+    flex: 1,
+  },
+  couponItemTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 3,
+  },
+  couponCodeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFF3E0',
+    borderWidth: 1,
+    borderColor: '#FFCC80',
+    borderStyle: 'dashed',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  couponCodeTagText: {
     fontSize: 11,
     fontWeight: '800',
     color: Colors.primaryDark,
   },
-  couponPillDesc: {
-    fontSize: 10,
+  couponDiscountBadge: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#2E7D32',
+  },
+  couponItemDesc: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 2,
+  },
+  couponMetaText: {
+    fontSize: 10.5,
+    color: Colors.textLight,
+    marginTop: 3,
+    fontWeight: '600',
+  },
+  couponSelectBtn: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: BorderRadius.sm,
+    minWidth: 66,
+    alignItems: 'center',
+  },
+  couponSelectBtnLocked: {
+    backgroundColor: '#EEEEEE',
+  },
+  couponSelectBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  couponSelectBtnTextLocked: {
     color: Colors.textMuted,
   },
   appliedRow: {

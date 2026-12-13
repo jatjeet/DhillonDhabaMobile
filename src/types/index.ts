@@ -218,7 +218,9 @@ export interface OutletResponseDto {
   isDeliveryEnabled: boolean;
   isPickupEnabled: boolean;
   deliveryRadiusKm: number;
+  avgPrepTimeMinutes?: number;
   status: string;
+  upiId?: string;
 }
 
 export interface OutletStatusDto {
@@ -629,6 +631,7 @@ export interface CreateOutletDto {
   isPickupEnabled: boolean;
   deliveryRadiusKm: number;
   status: 'open' | 'closed' | 'temporarily_paused' | string;
+  upiId?: string;
 }
 
 export interface UpdateOutletDto {
@@ -636,6 +639,7 @@ export interface UpdateOutletDto {
   phone?: string;
   address?: string;
   city?: string;
+  pincode?: string;
   status?: 'open' | 'closed' | 'temporarily_paused' | string;
   opensAt?: string;
   closesAt?: string;
@@ -643,6 +647,7 @@ export interface UpdateOutletDto {
   isPickupEnabled?: boolean;
   deliveryRadiusKm?: number;
   avgPrepTimeMinutes?: number;
+  upiId?: string;
 }
 
 

@@ -12,12 +12,12 @@ const STORAGE_KEYS = {
   DEMO_MODE: '@dhillon_demo_mode',
 };
 
-// Intelligently compute default backend URL (pointing to Docker API via port 8085 proxy)
+// Intelligently compute default backend URL (pointing directly to Docker API on port 8080)
 export function resolveDefaultBaseUrl(): string {
-  // 1. Web browser: connect to the same host on port 8085
+  // 1. Web browser: connect to the same host on port 8080
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
     const host = window.location.hostname || 'localhost';
-    return `http://${host}:8085`;
+    return `http://${host}:8080`;
   }
 
   // 2. React Native DEV on physical device / Expo Go: extract Metro host LAN IP from expo-constants
@@ -33,7 +33,7 @@ export function resolveDefaultBaseUrl(): string {
       const ip = hostUri.split(':')[0];
       // Do not use WSL / Hyper-V internal virtual switch IPs (typically 172.16.x.x - 172.31.x.x)
       if (ip && ip !== 'localhost' && ip !== '127.0.0.1' && !ip.startsWith('172.')) {
-        return `http://${ip}:8085`;
+        return `http://${ip}:8080`;
       }
     }
 
@@ -42,7 +42,7 @@ export function resolveDefaultBaseUrl(): string {
       const match = linkingUri.match(/:\/\/([^:/]+)/);
       const ip = match?.[1];
       if (ip && ip !== 'localhost' && ip !== '127.0.0.1' && !ip.startsWith('172.')) {
-        return `http://${ip}:8085`;
+        return `http://${ip}:8080`;
       }
     }
 
@@ -51,13 +51,13 @@ export function resolveDefaultBaseUrl(): string {
       const parts = scriptURL.split('://')[1]?.split('/')[0]?.split(':');
       const ip = parts?.[0];
       if (ip && ip !== 'localhost' && ip !== '127.0.0.1' && !ip.startsWith('172.')) {
-        return `http://${ip}:8085`;
+        return `http://${ip}:8080`;
       }
     }
   } catch {}
 
-  // 3. Fallback to developer PC Wi-Fi LAN IP (port 8085 proxy allowed by Windows Firewall)
-  return 'http://192.168.1.11:8085';
+  // 3. Fallback to developer PC Wi-Fi LAN IP on port 8080
+  return 'http://192.168.1.11:8080';
 }
 
 export const DEFAULT_BASE_URL = resolveDefaultBaseUrl();
@@ -123,16 +123,16 @@ export async function getBaseUrl(): Promise<string> {
   if (custom) {
     let updated = custom;
     if (updated.includes(':5088')) {
-      updated = updated.replace(':5088', ':8085');
+      updated = updated.replace(':5088', ':8080');
     }
-    if (updated.includes(':8080')) {
-      updated = updated.replace(':8080', ':8085');
+    if (updated.includes(':8085')) {
+      updated = updated.replace(':8085', ':8080');
     }
     if (updated.includes('192.168.1.8')) {
       updated = updated.replace('192.168.1.8', '192.168.1.11');
     }
     if (updated.includes('172.')) {
-      updated = 'http://192.168.1.11:8085';
+      updated = 'http://192.168.1.11:8080';
     }
     if (updated !== custom) {
       await AsyncStorage.setItem(STORAGE_KEYS.BASE_URL, updated);

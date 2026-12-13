@@ -19,7 +19,7 @@ import { useDhaba } from '../../context/DhabaContext';
 import { useCart } from '../../context/CartContext';
 import { menuApi } from '../../api/menuApi';
 import { outletApi } from '../../api/outletApi';
-import { CategoryWithItemsDto, MenuItemSummaryDto, PagedReviewsDto } from '../../types';
+import { CategoryWithItemsDto, MenuItemSummaryDto, PagedReviewsDto, ReviewResponseDto } from '../../types';
 import { mockMenuCategories } from '../../api/mockData';
 
 export const HomeScreen = ({ navigation }: any) => {
@@ -34,14 +34,18 @@ export const HomeScreen = ({ navigation }: any) => {
 
   useEffect(() => {
     loadHomeData();
-  }, [outlet]);
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      loadHomeData();
+    });
+    return unsubscribe;
+  }, [outlet, navigation]);
 
   const loadHomeData = async () => {
     const targetOutletId = outlet?.id || 1;
     try {
       const [menu, reviews] = await Promise.all([
         menuApi.getFullMenu(targetOutletId),
-        outletApi.getReviews(targetOutletId, 1, 3).catch(() => null),
+        outletApi.getAllReviews(targetOutletId).catch(() => null),
       ]);
       if (menu && menu.length > 0) {
         setCategories(menu);
@@ -61,6 +65,40 @@ export const HomeScreen = ({ navigation }: any) => {
     await Promise.all([refreshDhabaData(), loadHomeData()]);
     setRefreshing(false);
   };
+
+  const renderReviewCard = (r: ReviewResponseDto) => (
+    <View key={r.id} style={styles.reviewCard}>
+      <View style={styles.reviewHeader}>
+        <View style={{ flex: 1, paddingRight: 8 }}>
+          <Text style={styles.reviewerName}>{r.reviewerName}</Text>
+          {r.createdAt ? (
+            <Text style={styles.reviewDate}>
+              {new Date(r.createdAt).toLocaleDateString([], {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.reviewStars}>
+          {[...Array(Math.max(0, Math.min(5, Math.round(r.rating || 0))))].map((_, i) => (
+            <Ionicons key={i} name="star" size={13} color="#FFB300" />
+          ))}
+        </View>
+      </View>
+
+      {r.comment && r.comment.trim() ? (
+        <Text style={styles.reviewComment}>"{r.comment.trim()}"</Text>
+      ) : (
+        <Text style={styles.reviewCommentMuted}>
+          Rated {r.rating}/5 stars
+          {r.foodRating ? ` • Food ${r.foodRating}/5` : ''}
+          {r.deliveryRating ? ` • Delivery ${r.deliveryRating}/5` : ''}
+        </Text>
+      )}
+    </View>
+  );
 
   // Dynamically collect bestseller / signature items with fallback
   const bestsellers = useMemo(() => {
@@ -240,7 +278,9 @@ export const HomeScreen = ({ navigation }: any) => {
         {reviewsData && reviewsData.reviews.length > 0 && (
           <View style={styles.reviewsSection}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>What Customers Say</Text>
+              <Text style={styles.sectionTitle}>
+                What Customers Say ({reviewsData.summary.totalReviews || reviewsData.reviews.length})
+              </Text>
               <View style={styles.ratingBadge}>
                 <Ionicons name="star" size={14} color="#FFF" />
                 <Text style={styles.ratingText}>
@@ -249,19 +289,22 @@ export const HomeScreen = ({ navigation }: any) => {
               </View>
             </View>
 
-            {reviewsData.reviews.slice(0, 2).map(r => (
-              <View key={r.id} style={styles.reviewCard}>
-                <View style={styles.reviewHeader}>
-                  <Text style={styles.reviewerName}>{r.reviewerName}</Text>
-                  <View style={styles.reviewStars}>
-                    {[...Array(r.rating)].map((_, i) => (
-                      <Ionicons key={i} name="star" size={13} color="#FFB300" />
-                    ))}
-                  </View>
-                </View>
-                <Text style={styles.reviewComment}>"{r.comment}"</Text>
-              </View>
-            ))}
+            {reviewsData.reviews.length > 4 ? (
+              <>
+                <ScrollView
+                  style={styles.reviewsScrollBox}
+                  nestedScrollEnabled
+                  showsVerticalScrollIndicator
+                >
+                  {reviewsData.reviews.map(renderReviewCard)}
+                </ScrollView>
+                <Text style={styles.scrollHintText}>
+                  Scroll inside box to read all {reviewsData.reviews.length} reviews
+                </Text>
+              </>
+            ) : (
+              reviewsData.reviews.map(renderReviewCard)
+            )}
           </View>
         )}
 
@@ -465,6 +508,16 @@ const styles = StyleSheet.create({
   reviewsSection: {
     marginTop: Spacing.md,
   },
+  reviewsScrollBox: {
+    maxHeight: 360,
+  },
+  scrollHintText: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: 4,
+    fontStyle: 'italic',
+  },
   ratingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -499,6 +552,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.text,
   },
+  reviewDate: {
+    fontSize: 10.5,
+    color: Colors.textLight,
+    marginTop: 1,
+  },
   reviewStars: {
     flexDirection: 'row',
   },
@@ -506,6 +564,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textMuted,
     lineHeight: 17,
+  },
+  reviewCommentMuted: {
+    fontSize: 11.5,
+    color: Colors.textLight,
+    fontStyle: 'italic',
   },
   floatingCartContainer: {
     position: 'absolute',

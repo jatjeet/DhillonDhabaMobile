@@ -32,7 +32,7 @@ interface CartContextType {
   updateQuantity: (cartItemId: number, delta: number) => Promise<void> | void;
   removeItem: (cartItemId: number) => Promise<void> | void;
   applyCouponCode: (code: string) => Promise<{ success: boolean; message: string }>;
-  removeCouponCode: () => void;
+  removeCouponCode: () => Promise<void> | void;
   clearCart: () => Promise<void> | void;
 }
 
@@ -247,6 +247,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         message: `Coupon '${normalized}' applied! You save ₹${summary.discountAmount.toFixed(2)}`,
       };
     } catch (err: any) {
+      if (err.response?.status === 401) {
+        return {
+          success: false,
+          message: 'Please sign in first to apply promo coupons to your cart.',
+        };
+      }
       return {
         success: false,
         message: err.response?.data?.message || 'Invalid or expired coupon code.',
@@ -254,9 +260,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const removeCouponCode = () => {
+  const removeCouponCode = async () => {
     setAppliedCoupon(null);
     setServerSummary(prev => (prev ? { ...prev, discountAmount: 0, appliedCouponCode: null } : null));
+    try {
+      const isDemo = await getDemoMode();
+      const { accessToken } = await getStoredTokens();
+      if (!isDemo && accessToken) {
+        const summary = await cartApi.removeCoupon();
+        setServerSummary(summary);
+      }
+    } catch (err) {
+      console.warn('Backend removeCoupon failed:', err);
+    }
   };
 
   const clearCart = async () => {

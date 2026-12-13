@@ -33,7 +33,7 @@ export const outletApi = {
     return res.data;
   },
 
-  async getReviews(id: number, page: number = 1, pageSize: number = 10): Promise<PagedReviewsDto> {
+  async getReviews(id: number, page: number = 1, pageSize: number = 50): Promise<PagedReviewsDto> {
     const isDemo = await getDemoMode();
     if (isDemo) {
       await new Promise(r => setTimeout(r, 250));
@@ -43,6 +43,29 @@ export const outletApi = {
       params: { page, pageSize },
     });
     return res.data;
+  },
+
+  async getAllReviews(id: number): Promise<PagedReviewsDto> {
+    const first = await this.getReviews(id, 1, 50);
+    if (!first || first.totalPages <= 1) {
+      return first;
+    }
+
+    const remainingPages: Promise<PagedReviewsDto>[] = [];
+    for (let p = 2; p <= first.totalPages; p++) {
+      remainingPages.push(this.getReviews(id, p, 50));
+    }
+    const rest = await Promise.all(remainingPages);
+    const allReviews = [
+      ...(first.reviews || []),
+      ...rest.flatMap(r => r.reviews || []),
+    ];
+
+    return {
+      ...first,
+      reviews: allReviews,
+      pageSize: allReviews.length,
+    };
   },
 };
 

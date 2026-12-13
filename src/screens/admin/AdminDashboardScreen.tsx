@@ -10,6 +10,8 @@ import {
   RefreshControl,
   Alert,
   Platform,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +37,43 @@ export const AdminDashboardScreen = ({ navigation }: any) => {
 
   const [isAddItemOpen, setIsAddItemOpen] = useState<boolean>(false);
   const [isAddCatOpen, setIsAddCatOpen] = useState<boolean>(false);
+  const [isUpiModalOpen, setIsUpiModalOpen] = useState<boolean>(false);
+  const [upiInput, setUpiInput] = useState<string>(outlet?.upiId || 'dhillondhaba@upi');
+  const [isSavingUpi, setIsSavingUpi] = useState<boolean>(false);
+
+  const handleOpenUpiModal = () => {
+    setUpiInput(outlet?.upiId || 'dhillondhaba@upi');
+    setIsUpiModalOpen(true);
+  };
+
+  const handleSaveUpiId = async () => {
+    const trimmedUpi = upiInput.trim();
+    if (!trimmedUpi || !/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9.\-]{2,}$/.test(trimmedUpi)) {
+      Alert.alert(
+        'Invalid UPI ID',
+        'Please enter a valid UPI ID (e.g. dhillondhaba@okaxis or 9876543210@ybl).'
+      );
+      return;
+    }
+
+    try {
+      setIsSavingUpi(true);
+      await adminApi.updateOutlet(outletId, { upiId: trimmedUpi });
+      await refreshDhabaData();
+      setIsUpiModalOpen(false);
+      Alert.alert(
+        'UPI ID Updated',
+        `Customers choosing QR Code Payment (UPI) will now pay to: ${trimmedUpi}`
+      );
+    } catch (err: any) {
+      Alert.alert(
+        'Update Failed',
+        err.response?.data?.message || err.message || 'Could not update Dhaba UPI ID'
+      );
+    } finally {
+      setIsSavingUpi(false);
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -299,6 +338,25 @@ export const AdminDashboardScreen = ({ navigation }: any) => {
 
         <TouchableOpacity
           style={styles.actionCard}
+          onPress={handleOpenUpiModal}
+          activeOpacity={0.8}
+        >
+          <View style={[styles.actionIconWrap, { backgroundColor: '#E8F5E9' }]}>
+            <Ionicons name="qr-code-outline" size={24} color="#2E7D32" />
+          </View>
+          <View style={styles.actionInfo}>
+            <Text style={styles.actionTitle}>Dhaba UPI ID (QR Payment)</Text>
+            <Text style={styles.actionDesc} numberOfLines={1}>
+              Active UPI: {outlet?.upiId || 'dhillondhaba@upi'} • Tap to change
+            </Text>
+          </View>
+          <View style={styles.upiChangePill}>
+            <Text style={styles.upiChangePillText}>Change</Text>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionCard}
           onPress={() => navigation.navigate('AdminCoupons')}
           activeOpacity={0.8}
         >
@@ -347,6 +405,63 @@ export const AdminDashboardScreen = ({ navigation }: any) => {
         onClose={() => setIsAddCatOpen(false)}
         onCategoryCreated={() => navigation.navigate('AdminMenu')}
       />
+
+      {/* Change Dhaba UPI ID Modal */}
+      <Modal
+        visible={isUpiModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsUpiModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalIconCircle}>
+                <Ionicons name="qr-code" size={22} color="#2E7D32" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle}>Set Dhaba UPI ID</Text>
+                <Text style={styles.modalSub}>
+                  Used for customer QR Code & UPI app payments at checkout
+                </Text>
+              </View>
+            </View>
+
+            <Text style={styles.modalInputLabel}>Merchant / Dhaba UPI ID *</Text>
+            <TextInput
+              style={styles.modalInput}
+              value={upiInput}
+              onChangeText={setUpiInput}
+              placeholder="e.g. dhillondhaba@okaxis or 9876543210@ybl"
+              placeholderTextColor={Colors.textLight}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+            />
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setIsUpiModalOpen(false)}
+                disabled={isSavingUpi}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalSaveBtn}
+                onPress={handleSaveUpiId}
+                disabled={isSavingUpi}
+              >
+                {isSavingUpi ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.modalSaveText}>Save UPI ID</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
       </View>
     </ErrorBoundary>
   );
@@ -595,5 +710,94 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     color: Colors.primaryDark,
+  },
+  upiChangePill: {
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    borderColor: '#C8E6C9',
+  },
+  upiChangePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#2E7D32',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: Spacing.md,
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.lg,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: Spacing.md,
+  },
+  modalIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#E8F5E9',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: Colors.text,
+  },
+  modalSub: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
+    marginTop: 2,
+  },
+  modalInputLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textMuted,
+    marginBottom: 6,
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: BorderRadius.sm,
+    padding: 12,
+    fontSize: 14,
+    color: Colors.text,
+    backgroundColor: '#FAFAFA',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+    marginTop: Spacing.lg,
+  },
+  modalCancelBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  modalCancelText: {
+    color: Colors.textMuted,
+    fontWeight: '600',
+  },
+  modalSaveBtn: {
+    backgroundColor: Colors.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: BorderRadius.sm,
+    minWidth: 110,
+    alignItems: 'center',
+  },
+  modalSaveText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 });

@@ -38,7 +38,12 @@ export const CheckoutScreen = ({ navigation }: any) => {
     clearCart,
   } = useCart();
 
-  const { addresses, selectedAddress, setSelectedAddress } = useDhaba();
+  const { outlet, addresses, selectedAddress, setSelectedAddress, refreshDhabaData } = useDhaba();
+
+  // Refresh outlet details (including active Dhaba UPI ID) when opening checkout
+  useEffect(() => {
+    refreshDhabaData();
+  }, []);
 
   // Payment method: strictly 'online' (QR Code) or 'cod' (Cash)
   const [paymentMethod, setPaymentMethod] = useState<'online' | 'cod'>('online');
@@ -51,8 +56,9 @@ export const CheckoutScreen = ({ navigation }: any) => {
   const [countdownSeconds, setCountdownSeconds] = useState<number>(300); // 5 mins
   const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
 
-  const DHABA_UPI_ID = 'dhillondhaba@upi';
-  const upiString = `upi://pay?pa=${DHABA_UPI_ID}&pn=Dhillon%20Dhaba&am=${totalAmount.toFixed(2)}&cu=INR&tn=Dhaba_Feast_Order`;
+  const dhabaUpiId = outlet?.upiId?.trim() || 'dhillondhaba@upi';
+  const payeeName = encodeURIComponent(outlet?.name || 'Dhillon Dhaba');
+  const upiString = `upi://pay?pa=${encodeURIComponent(dhabaUpiId)}&pn=${payeeName}&am=${totalAmount.toFixed(2)}&cu=INR&tn=Dhaba_Feast_Order`;
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiString)}&margin=10`;
 
   // Countdown timer when QR modal is active
@@ -74,7 +80,7 @@ export const CheckoutScreen = ({ navigation }: any) => {
 
   const handleCopyUpi = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(DHABA_UPI_ID);
+      navigator.clipboard.writeText(dhabaUpiId);
     }
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2500);
@@ -406,9 +412,9 @@ export const CheckoutScreen = ({ navigation }: any) => {
 
               {/* UPI ID copy strip */}
               <View style={styles.upiIdRow}>
-                <View>
+                <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text style={styles.upiLabel}>Dhaba UPI ID</Text>
-                  <Text style={styles.upiIdText}>{DHABA_UPI_ID}</Text>
+                  <Text style={styles.upiIdText} numberOfLines={1}>{dhabaUpiId}</Text>
                 </View>
                 <TouchableOpacity style={styles.copyBtn} onPress={handleCopyUpi}>
                   <Ionicons

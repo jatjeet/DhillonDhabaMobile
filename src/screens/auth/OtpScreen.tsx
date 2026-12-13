@@ -26,10 +26,10 @@ export const OtpScreen = ({ route, navigation }: any) => {
 
   const [step, setStep] = useState<'otp' | 'register'>('otp');
   const [devMessage, setDevMessage] = useState<string>(
-    initialDevMessage || 'OTP sent! Dev Code: 123456'
+    initialDevMessage || 'OTP sent successfully'
   );
-  const matchedDevOtp = devMessage?.match(/\b\d{6}\b/)?.[0] || '123456';
-  const [otp, setOtp] = useState<string>(matchedDevOtp);
+  const matchedDevOtp = devMessage?.match(/\b\d{6}\b/)?.[0] || null;
+  const [otp, setOtp] = useState<string>(matchedDevOtp || '');
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [timer, setTimer] = useState<number>(30);
 
@@ -141,18 +141,25 @@ export const OtpScreen = ({ route, navigation }: any) => {
     try {
       const res = await requestOtp(phone);
       setTimer(30);
-      const msg = res.message || 'OTP sent! Dev Code: 123456';
+      const msg = res.message || 'OTP sent successfully';
       setDevMessage(msg);
-      const newOtp = msg.match(/\b\d{6}\b/)?.[0] || '123456';
-      setOtp(newOtp);
-      showAlert('OTP Resent', `Your verification code is: ${newOtp}`);
+      const newOtp = msg.match(/\b\d{6}\b/)?.[0] || null;
+      if (newOtp) {
+        setOtp(newOtp);
+        showAlert('OTP Resent', `Your verification code is: ${newOtp}`);
+      } else {
+        setOtp('');
+        showAlert('OTP Resent', 'A new 6-digit verification code has been sent via SMS to your mobile.');
+      }
     } catch (err: any) {
-      showAlert('Error', 'Failed to resend OTP');
+      showAlert('Error', err.response?.data?.message || 'Failed to resend OTP');
     }
   };
 
   const handleQuickFill = () => {
-    setOtp(matchedDevOtp);
+    if (matchedDevOtp) {
+      setOtp(matchedDevOtp);
+    }
   };
 
   return (
@@ -229,17 +236,26 @@ export const OtpScreen = ({ route, navigation }: any) => {
               </View>
             </View>
 
-            {/* Prominent Verification OTP Card */}
-            <View style={styles.otpHighlightBox}>
-              <View style={styles.otpHighlightHeader}>
-                <Ionicons name="key" size={16} color={Colors.primary} />
-                <Text style={styles.otpHighlightTitle}>YOUR VERIFICATION CODE</Text>
+            {/* SMS / Dev Verification Banner */}
+            {matchedDevOtp ? (
+              <View style={styles.otpHighlightBox}>
+                <View style={styles.otpHighlightHeader}>
+                  <Ionicons name="key" size={16} color={Colors.primary} />
+                  <Text style={styles.otpHighlightTitle}>YOUR VERIFICATION CODE</Text>
+                </View>
+                <Text style={styles.otpHighlightCode}>{matchedDevOtp}</Text>
+                <Text style={styles.otpHighlightSub}>
+                  Pre-filled below • Tap &quot;Verify &amp; Proceed&quot; to continue
+                </Text>
               </View>
-              <Text style={styles.otpHighlightCode}>{matchedDevOtp}</Text>
-              <Text style={styles.otpHighlightSub}>
-                Pre-filled below • Tap &quot;Verify &amp; Proceed&quot; to continue
-              </Text>
-            </View>
+            ) : (
+              <View style={styles.smsSentBanner}>
+                <Ionicons name="chatbubble-ellipses-outline" size={18} color="#1565C0" />
+                <Text style={styles.smsSentText}>
+                  Enter the 6-digit OTP sent via SMS to +91 {phone}
+                </Text>
+              </View>
+            )}
 
             <TextInput
               style={styles.otpInput}
@@ -252,15 +268,17 @@ export const OtpScreen = ({ route, navigation }: any) => {
               autoFocus
             />
 
-            {/* Quick Fill Button */}
-            <TouchableOpacity
-              style={styles.quickFillBtn}
-              onPress={handleQuickFill}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="flash" size={15} color={Colors.primary} />
-              <Text style={styles.quickFillText}>Re-Fill Dev Code ({matchedDevOtp})</Text>
-            </TouchableOpacity>
+            {/* Quick Fill Button (Dev mode only) */}
+            {matchedDevOtp ? (
+              <TouchableOpacity
+                style={styles.quickFillBtn}
+                onPress={handleQuickFill}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="flash" size={15} color={Colors.primary} />
+                <Text style={styles.quickFillText}>Re-Fill Dev Code ({matchedDevOtp})</Text>
+              </TouchableOpacity>
+            ) : null}
 
             <TouchableOpacity
               style={[styles.verifyBtn, otp.length < 6 && styles.btnDisabled]}
@@ -489,6 +507,23 @@ const styles = StyleSheet.create({
     color: '#BF360C',
     textAlign: 'center',
     fontWeight: '600',
+  },
+  smsSentBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#E3F2FD',
+    borderColor: '#90CAF9',
+    borderWidth: 1,
+    borderRadius: BorderRadius.sm,
+    padding: 12,
+    marginBottom: Spacing.md,
+  },
+  smsSentText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#0D47A1',
   },
   hintBanner: {
     flexDirection: 'row',

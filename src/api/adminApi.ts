@@ -1066,12 +1066,14 @@ export const adminApi = {
         if (dto.phone !== undefined) outlet.phone = dto.phone;
         if (dto.address !== undefined) outlet.address = dto.address;
         if (dto.city !== undefined) outlet.city = dto.city;
+        if (dto.pincode !== undefined) outlet.pincode = dto.pincode;
         if (dto.status !== undefined) outlet.status = dto.status;
         if (dto.opensAt !== undefined) outlet.opensAt = dto.opensAt;
         if (dto.closesAt !== undefined) outlet.closesAt = dto.closesAt;
         if (dto.isDeliveryEnabled !== undefined) outlet.isDeliveryEnabled = dto.isDeliveryEnabled;
         if (dto.isPickupEnabled !== undefined) outlet.isPickupEnabled = dto.isPickupEnabled;
         if (dto.deliveryRadiusKm !== undefined) outlet.deliveryRadiusKm = dto.deliveryRadiusKm;
+        if (dto.upiId !== undefined) outlet.upiId = dto.upiId;
         return { ...outlet };
       }
       throw new Error('Outlet not found');
@@ -1100,6 +1102,7 @@ export const adminApi = {
       isPickupEnabled: dto.isPickupEnabled,
       deliveryRadiusKm: dto.deliveryRadiusKm,
       status: dto.status,
+      upiId: dto.upiId || 'dhillondhaba@upi',
     };
     dynamicOutlets.push(newOutlet);
     return newOutlet;

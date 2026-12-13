@@ -136,6 +136,13 @@ export const AdminOutletsScreen = ({ navigation }: any) => {
           </View>
         </View>
 
+        <View style={styles.upiRow}>
+          <Ionicons name="qr-code-outline" size={14} color={Colors.primary} />
+          <Text style={styles.upiText} numberOfLines={1}>
+            UPI ID: <Text style={styles.upiValue}>{item.upiId || 'dhillondhaba@upi'}</Text>
+          </Text>
+        </View>
+
         <View style={styles.cardFooter}>
           <TouchableOpacity
             style={styles.editBtn}
@@ -351,6 +358,26 @@ const styles = StyleSheet.create({
   specText: {
     fontSize: 11,
     color: Colors.textMuted,
+  },
+  upiRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFF8E1',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.sm,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  upiText: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
+    flex: 1,
+  },
+  upiValue: {
+    fontWeight: '700',
+    color: Colors.primaryDark,
   },
   cardFooter: {
     flexDirection: 'row',

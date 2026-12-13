@@ -34,14 +34,10 @@ export const LoginScreen = ({ navigation }: any) => {
       setIsSubmitting(true);
       const res = await requestOtp(targetPhone);
       if (res.success) {
-        const devMsg =
-          res.message && res.message.match(/\b\d{6}\b/)
-            ? res.message
-            : 'OTP sent! Dev Code: 123456';
         navigation.navigate('Otp', {
           phone: targetPhone,
           isRegister: authMode === 'register',
-          devMessage: devMsg,
+          devMessage: res.message || 'OTP sent successfully',
         });
       } else {
         Alert.alert('Error', res.message || 'Failed to send OTP');

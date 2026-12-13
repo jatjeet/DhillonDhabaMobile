@@ -50,7 +50,7 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
       if (statusFilter !== 'all') {
         adminApi.getAdminOrders(undefined, 1, 100).then(allRes => {
           setAllOrdersForCounters(allRes.orders || []);
-        }).catch(() => {});
+        }).catch(() => { });
       } else {
         setAllOrdersForCounters(res.orders || []);
       }
@@ -89,33 +89,33 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
   const handleRejectOrder = (orderId: number) => {
     Alert.prompt
       ? Alert.prompt(
-          'Reject Order',
-          'Enter reason for cancelling this order (e.g., Outlet too busy, Item out of stock):',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Reject Order',
-              style: 'destructive',
-              onPress: async reason => {
-                await handleUpdateStatus(orderId, 'cancelled', reason || 'Kitchen rejected order');
-              },
+        'Reject Order',
+        'Enter reason for cancelling this order (e.g., Outlet too busy, Item out of stock):',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Reject Order',
+            style: 'destructive',
+            onPress: async reason => {
+              await handleUpdateStatus(orderId, 'cancelled', reason || 'Kitchen rejected order');
             },
-          ]
-        )
+          },
+        ]
+      )
       : Alert.alert(
-          'Reject Order',
-          'Are you sure you want to cancel and reject this order from Dhillon Dhaba?',
-          [
-            { text: 'No, Keep Order', style: 'cancel' },
-            {
-              text: 'Yes, Reject',
-              style: 'destructive',
-              onPress: async () => {
-                await handleUpdateStatus(orderId, 'cancelled', 'Kitchen rejected order');
-              },
+        'Reject Order',
+        'Are you sure you want to cancel and reject this order from Dhillon Dhaba?',
+        [
+          { text: 'No, Keep Order', style: 'cancel' },
+          {
+            text: 'Yes, Reject',
+            style: 'destructive',
+            onPress: async () => {
+              await handleUpdateStatus(orderId, 'cancelled', 'Kitchen rejected order');
             },
-          ]
-        );
+          },
+        ]
+      );
   };
 
   // Compute status counts for queue filter tabs
@@ -204,14 +204,14 @@ export const AdminOrdersScreen = ({ navigation }: any) => {
               {isPlaced
                 ? 'PENDING'
                 : isAccepted
-                ? 'ACCEPTED'
-                : isPreparing
-                ? 'IN TANDOOR'
-                : isReady
-                ? 'READY'
-                : isOutForDelivery
-                ? 'DISPATCHED'
-                : item.status.toUpperCase()}
+                  ? 'ACCEPTED'
+                  : isPreparing
+                    ? 'IN TANDOOR'
+                    : isReady
+                      ? 'READY'
+                      : isOutForDelivery
+                        ? 'DISPATCHED'
+                        : item.status.toUpperCase()}
             </Text>
           </View>
         </View>
